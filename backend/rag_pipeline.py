@@ -63,6 +63,51 @@ def _build_messages(
     return messages
 
 
+def _detect_conversational_intent(question: str) -> str | None:
+    """Handle friendly greetings, help/meta questions, and thanks without triggering OOS refusal."""
+    q = re.sub(r"[^\w\s']", " ", question.lower()).strip()
+    q = re.sub(r"\s+", " ", q)
+    if not q:
+        return None
+
+    greeting_exact = {"hi", "hello", "hey", "yo", "hii", "hiii", "good morning", "good afternoon", "good evening", "namaste", "sup"}
+    thanks_exact = {"thanks", "thank you", "thx", "ty", "awesome", "great", "cool", "nice", "ok", "okay"}
+    bye_exact = {"bye", "goodbye", "see you", "cya"}
+
+    if q in greeting_exact or re.match(r"^(hi|hello|hey)\b(\s+(there|ai|bot|assistant))?$", q):
+        return (
+            "Hey! I'm the **KLH Academic Rules Assistant**, grounded in your Y25 B.Tech. AI & DS regulations (`KLH_Document.pdf`, printed pages 2–29).\n\n"
+            "You can ask me about:\n"
+            "- **Attendance & condonation** (minimums, medical emergencies, sports representation)\n"
+            "- **Evaluation & grading** (Semester-In / Semester-End split, pass marks, absolute & relative grading tables)\n"
+            "- **Credits & registration** (regular & summer term limits, Minor, Double Major, Honors)\n"
+            "- **Exams & rules** (First Class with Distinction, betterment, supplementary, malpractice penalties, branch change, re-registration)\n\n"
+            "Every factual answer includes verified `[Section · p.X]` citations you can click to preview the exact PDF page."
+        )
+
+    if any(p in q for p in (
+        "how can you help", "what can you do", "who are you", "what are you",
+        "how do you work", "what do you know", "help me", "what can i ask",
+    )) and len(q.split()) <= 10:
+        return (
+            "I can answer questions strictly from **`KLH_Document.pdf`** (KL Deemed to be University, Y25 B.Tech. AI & DS regulations, printed pages 2–29) and cite the exact section and page for every rule.\n\n"
+            "Try asking things like:\n"
+            "- *What is the minimum attendance needed to write the semester-end exam?*\n"
+            "- *Under absolute grading, what letter grade and grade point does 72% get?*\n"
+            "- *What is the difference between a Minor degree and a Double Major?*\n"
+            "- *What are the penalties for impersonation or copying in an exam?*\n\n"
+            "If a topic isn't covered in the PDF (like hostel fees or bus timings), I'll tell you directly instead of guessing."
+        )
+
+    if q in thanks_exact or q.startswith("thank you") or q.startswith("thanks"):
+        return "You're welcome! Let me know if you have any other questions about the KLH Y25 academic regulations."
+
+    if q in bye_exact:
+        return "See you! Feel free to come back anytime you need to look up a KLH regulation."
+
+    return None
+
+
 def _is_not_found_answer(text: str) -> bool:
     tl = text.lower()
     markers = [
@@ -153,6 +198,28 @@ class RAGPipeline:
         include_debug: bool = True,
     ) -> ChatResponse:
         t0 = time.perf_counter()
+
+        # Conversational intent router (greetings / help / thanks / bye)
+        convo_reply = _detect_conversational_intent(question)
+        if convo_reply is not None:
+            total_ms = (time.perf_counter() - t0) * 1000.0
+            debug = (
+                DebugInfo(
+                    subqueries=[],
+                    retrieved_chunks=[],
+                    top_hybrid_score=1.0,
+                    relevance_gate_passed=True,
+                    gate_reason="Conversational / help intent handled directly.",
+                    model_used="intent-router",
+                    retrieval_ms=0.0,
+                    generation_ms=0.0,
+                    total_ms=round(total_ms, 1),
+                )
+                if include_debug
+                else None
+            )
+            return ChatResponse(answer=convo_reply, status="answered", citations=[], debug=debug)
+
         chunks, subqueries, top_score, gate_passed, gate_reason = self.retriever.retrieve(
             question=question,
             top_k_final=top_k,
@@ -255,6 +322,32 @@ class RAGPipeline:
 
         def _sse(event: str, data: Any) -> str:
             return f"event: {event}\ndata: {json.dumps(data, ensure_ascii=False)}\n\n"
+
+        # Conversational intent router (greetings / help / thanks / bye)
+        convo_reply = _detect_conversational_intent(question)
+        if convo_reply is not None:
+            total_ms = (time.perf_counter() - t0) * 1000.0
+            yield _sse("delta", {"text": convo_reply})
+            yield _sse(
+                "done",
+                ChatResponse(
+                    answer=convo_reply,
+                    status="answered",
+                    citations=[],
+                    debug=DebugInfo(
+                        subqueries=[],
+                        retrieved_chunks=[],
+                        top_hybrid_score=1.0,
+                        relevance_gate_passed=True,
+                        gate_reason="Conversational / help intent handled directly.",
+                        model_used="intent-router",
+                        retrieval_ms=0.0,
+                        generation_ms=0.0,
+                        total_ms=round(total_ms, 1),
+                    ),
+                ).model_dump(),
+            )
+            return
 
         if not gate_passed:
             abstention = (
