@@ -36,20 +36,34 @@ A production-grade **Retrieval-Augmented Generation (RAG)** web portal built for
 
 ## Quick Setup
 
-### 1. Environment Configuration
+### Option A: One-Command Docker Compose (Recommended)
+```bash
+cp .env.example .env
+# Edit .env and paste your OpenRouter API key (free-tier models supported)
+docker compose up --build
+```
+Docker automatically installs all Python & Node dependencies, rebuilds the hybrid index + 28 page PNGs inside the container (using cached verified OCR tables — zero API key required at build time), waits for `/api/health`, and launches both servers:
+- **Web Portal:** `http://localhost:5173`
+- **FastAPI Backend:** `http://localhost:8000` (API docs at `/docs`)
+
+Run in the background with `docker compose up --build -d`, and stop with `docker compose down`.
+
+### Option B: Manual Local Setup
+
+#### 1. Environment Configuration
 ```bash
 cp .env.example .env
 # Edit .env and paste your OpenRouter API key (free-tier models supported)
 ```
 
-### 2. Backend Setup & Index Build
+#### 2. Backend Setup & Index Build
 ```bash
 pip install -r backend/requirements.txt
 python -m backend.ingest
 uvicorn backend.main:app --host 127.0.0.1 --port 8000 --reload
 ```
 
-### 3. Frontend Setup
+#### 3. Frontend Setup
 ```bash
 cd frontend
 npm install
@@ -57,7 +71,7 @@ npm run dev
 ```
 Open **`http://localhost:5173`**.
 
-### 4. Run Automated Evaluation
+#### 4. Run Automated Evaluation
 ```bash
 python eval/run_eval.py --retrieval-only   # Deterministic retrieval & gate check
 python eval/run_eval.py                    # Full end-to-end eval via OpenRouter LLM

@@ -1,0 +1,34 @@
+# Secrets & local env (NEVER bake into Docker images!)
+.env
+.env.*
+!.env.example
+*.key
+
+# VCS / Docs / Presentations
+.git/
+.gitignore
+presentation/
+docs/
+README.md
+
+# Python caches
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+*.egg-info/
+
+# Node / Frontend artifacts
+frontend/node_modules/
+frontend/dist/
+node_modules/
+.vite/
+
+# Local logs & temp
+*.log
+tmp/
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
