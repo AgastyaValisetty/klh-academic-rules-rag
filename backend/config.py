@@ -21,7 +21,7 @@ LLM_MODELS = [
     m.strip()
     for m in os.getenv(
         "LLM_MODELS",
-        "nvidia/nemotron-3-ultra-550b-a55b:free,z-ai/glm-5.3:free,google/gemma-4-31b-it:free,nvidia/nemotron-3.5-lightning:free",
+        "nvidia/nemotron-3-ultra-550b-a55b:free,nvidia/nemotron-3.5-lightning:free,recursive/flint-v1.1:free,z-ai/glm-5.3:free,google/gemma-4-31b-it:free,liquid/lfm-3-1.7b:free",
     ).split(",")
     if m.strip()
 ]

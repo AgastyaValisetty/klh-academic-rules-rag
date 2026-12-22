@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import {
@@ -13,11 +13,17 @@ import {
   Loader2,
   PanelLeftClose,
   PanelLeftOpen,
+  Copy,
+  Check,
+  Search,
+  Activity,
+  RotateCcw,
 } from "lucide-react";
 import { fetchDocumentStats, streamChat } from "./lib/api";
 import { PRESET_QUERIES } from "./lib/queries";
 import { EvidenceDrawer } from "./components/EvidenceDrawer";
 import { RagInspector } from "./components/RagInspector";
+import { BenchmarkModal } from "./components/BenchmarkModal";
 import type { Citation, DocumentStats, Message } from "./types";
 
 function StatusBadge({ status }: { status?: "answered" | "partial" | "not_found" }) {
@@ -46,6 +52,14 @@ function StatusBadge({ status }: { status?: "answered" | "partial" | "not_found"
   );
 }
 
+/** Turn inline citations like `[Grading Process · p.16]` into clickable cite links! */
+function linkifyInlineCitations(markdown: string): string {
+  return markdown.replace(
+    /\[([^\]\n]+?(?:·|,)\s*p\.?\s*(\d{1,2}))\](?!\()/gi,
+    (_full, label: string, page: string) => `[${label.trim()}](#cite-p${page})`
+  );
+}
+
 export default function App() {
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState("");
@@ -53,8 +67,13 @@ export default function App() {
   const [stats, setStats] = useState<DocumentStats | null>(null);
   const [activeCitation, setActiveCitation] = useState<Citation | null>(null);
   const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [sectionSearch, setSectionSearch] = useState("");
+  const [benchmarkOpen, setBenchmarkOpen] = useState(false);
+  const [copiedId, setCopiedId] = useState<string | null>(null);
   const [streamMeta, setStreamMeta] = useState<string>("");
-  const endRef = useRef<HTMLDivElement>(null);
+
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
   const abortRef = useRef<AbortController | null>(null);
 
   useEffect(() => {
@@ -63,9 +82,44 @@ export default function App() {
       .catch((err) => console.error("Failed to fetch stats:", err));
   }, []);
 
+  // Only scroll to bottom during active conversation — NEVER clip the hero on initial empty state!
   useEffect(() => {
-    endRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [messages, loading]);
+    if (!scrollRef.current) return;
+    if (messages.length === 0) {
+      scrollRef.current.scrollTop = 0;
+    } else {
+      scrollRef.current.scrollTo({
+        top: scrollRef.current.scrollHeight,
+        behavior: "smooth",
+      });
+    }
+  }, [messages.length, loading]);
+
+  // Press `/` anywhere to focus the composer
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "/" && !benchmarkOpen && !activeCitation) {
+        const tag = (e.target as HTMLElement | null)?.tagName;
+        if (tag !== "INPUT" && tag !== "TEXTAREA") {
+          e.preventDefault();
+          inputRef.current?.focus();
+        }
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [benchmarkOpen, activeCitation]);
+
+  const filteredSections = useMemo(() => {
+    const list = stats?.sections ?? [];
+    const q = sectionSearch.trim().toLowerCase();
+    if (!q) return list;
+    return list.filter(
+      (s) =>
+        s.section.toLowerCase().includes(q) ||
+        s.pages.some((p) => `p.${p}`.includes(q) || String(p) === q)
+    );
+  }, [stats, sectionSearch]);
 
   const askQuestion = async (rawQuery: string) => {
     const q = rawQuery.trim();
@@ -116,6 +170,7 @@ export default function App() {
                     content: finalResp.answer,
                     status: finalResp.status,
                     citations: finalResp.citations,
+                    follow_ups: finalResp.follow_ups,
                     debug: finalResp.debug,
                     isStreaming: false,
                   }
@@ -146,6 +201,12 @@ export default function App() {
     }
   };
 
+  const copyMessage = (id: string, text: string) => {
+    navigator.clipboard.writeText(text).catch(() => {});
+    setCopiedId(id);
+    setTimeout(() => setCopiedId((prev) => (prev === id ? null : prev)), 1500);
+  };
+
   const exportMarkdown = () => {
     const lines = ["# KLH Academic Rules Assistant — Export\n"];
     for (const m of messages) {
@@ -164,7 +225,7 @@ export default function App() {
     URL.revokeObjectURL(url);
   };
 
-  const openPageDirect = (page: number, section: string) => {
+  const openPageDirect = (page: number, section = "KLH Regulations") => {
     setActiveCitation({
       section,
       printed_page: page,
@@ -175,6 +236,12 @@ export default function App() {
       verified: true,
       page_image_url: `/pages/page_${page}.png`,
     });
+  };
+
+  const openInlineCitation = (page: number, messageCitations?: Citation[], label?: string) => {
+    const exact = messageCitations?.find((c) => c.printed_page === page);
+    if (exact) setActiveCitation(exact);
+    else openPageDirect(page, label?.replace(/·\s*p\.?\s*\d+/i, "").trim() || "KLH Regulations");
   };
 
   return (
@@ -226,7 +293,7 @@ export default function App() {
               </div>
               <div className="rounded-md border border-zinc-800 bg-[#111113] px-2.5 py-1.5">
                 <div className="font-mono text-sm font-medium text-zinc-100">
-                  {stats?.total_chunks ?? 115}
+                  {stats?.total_chunks ?? 118}
                 </div>
                 <div className="text-[10px] text-zinc-500">chunks</div>
               </div>
@@ -249,13 +316,20 @@ export default function App() {
             )}
           </div>
 
-          {/* Section Explorer */}
-          <div className="flex-1 overflow-y-auto px-2.5 py-3">
-            <p className="mb-2 px-2 text-[10px] font-medium uppercase tracking-wider text-zinc-500">
-              Sections
-            </p>
-            <div className="space-y-0.5">
-              {(stats?.sections ?? []).map((sec) => (
+          {/* Search + Section Explorer */}
+          <div className="flex flex-1 flex-col overflow-hidden px-2.5 py-3">
+            <div className="relative mb-2 px-1">
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-zinc-500" />
+              <input
+                type="text"
+                value={sectionSearch}
+                onChange={(e) => setSectionSearch(e.target.value)}
+                placeholder="Filter sections or page…"
+                className="w-full rounded-md border border-zinc-800 bg-[#111113] py-1.5 pl-8 pr-2.5 text-xs text-zinc-200 placeholder-zinc-500 outline-none focus:border-zinc-600"
+              />
+            </div>
+            <div className="flex-1 space-y-0.5 overflow-y-auto pb-3">
+              {filteredSections.map((sec) => (
                 <button
                   key={sec.section}
                   onClick={() => openPageDirect(sec.pages[0], sec.section)}
@@ -263,10 +337,15 @@ export default function App() {
                 >
                   <span className="truncate pr-2">{sec.section}</span>
                   <span className="shrink-0 font-mono text-[10px] text-zinc-600">
-                    {sec.pages[0]}
+                    p.{sec.pages[0]}
                   </span>
                 </button>
               ))}
+              {filteredSections.length === 0 && (
+                <p className="px-2 py-4 text-center text-[11px] text-zinc-500">
+                  No sections match "{sectionSearch}"
+                </p>
+              )}
             </div>
           </div>
 
@@ -275,7 +354,7 @@ export default function App() {
             <p className="truncate font-mono text-zinc-400">
               {stats?.models_configured?.[0]?.replace(":free", "") ?? "openrouter:free"}
             </p>
-            <p className="mt-0.5">BM25 · TF-IDF · RRF</p>
+            <p className="mt-0.5">BM25 · TF-IDF · RRF · OCR</p>
           </div>
         </aside>
       )}
@@ -283,35 +362,43 @@ export default function App() {
       {/* Main Content */}
       <main className="flex min-w-0 flex-1 flex-col">
         {/* Top bar */}
-        <header className="flex items-center justify-between border-b border-zinc-800/80 bg-[#0a0a0b]/90 px-5 py-3 backdrop-blur">
-          <div className="flex items-center gap-3">
+        <header className="flex items-center justify-between gap-2 border-b border-zinc-800/80 bg-[#0a0a0b]/95 px-4 py-3 backdrop-blur sm:px-5">
+          <div className="flex min-w-0 items-center gap-2.5">
             {!sidebarOpen && (
               <button
                 onClick={() => setSidebarOpen(true)}
-                className="rounded-md p-1.5 text-zinc-400 transition hover:bg-zinc-900 hover:text-zinc-100"
+                className="shrink-0 rounded-md p-1.5 text-zinc-400 transition hover:bg-zinc-900 hover:text-zinc-100"
                 title="Show sidebar"
               >
                 <PanelLeftOpen className="h-4 w-4" />
               </button>
             )}
-            <div className="flex items-center gap-2.5">
-              <h2 className="text-sm font-medium tracking-tight text-zinc-100">
+            <div className="flex min-w-0 items-center gap-2">
+              <h2 className="truncate whitespace-nowrap text-sm font-medium tracking-tight text-zinc-100">
                 Academic Rules Assistant
               </h2>
-              <span className="hidden rounded-full border border-zinc-800 bg-zinc-900 px-2 py-0.5 font-mono text-[10px] text-zinc-400 sm:inline">
+              <span className="hidden shrink-0 rounded-full border border-zinc-800 bg-zinc-900 px-2 py-0.5 font-mono text-[10px] text-zinc-400 lg:inline">
                 KLH_Document.pdf
               </span>
             </div>
           </div>
-          <div className="flex items-center gap-1.5">
+          <div className="flex shrink-0 items-center gap-1.5">
+            <button
+              onClick={() => setBenchmarkOpen(true)}
+              className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md border border-zinc-800 bg-[#111113] px-2.5 py-1.5 text-xs text-zinc-200 transition hover:border-emerald-500/40 hover:text-emerald-300"
+              title="Run live 18-query retrieval & gate benchmark"
+            >
+              <Activity className="h-3.5 w-3.5 text-emerald-400" />
+              Benchmark
+            </button>
             {messages.length > 0 && (
               <>
                 <button
                   onClick={exportMarkdown}
-                  className="inline-flex items-center gap-1.5 rounded-md border border-zinc-800 bg-[#111113] px-2.5 py-1.5 text-xs text-zinc-300 transition hover:border-zinc-700 hover:text-white"
+                  className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md border border-zinc-800 bg-[#111113] px-2.5 py-1.5 text-xs text-zinc-300 transition hover:border-zinc-700 hover:text-white"
                 >
                   <Download className="h-3.5 w-3.5" />
-                  Export
+                  <span className="hidden sm:inline">Export</span>
                 </button>
                 <button
                   onClick={() => {
@@ -319,47 +406,55 @@ export default function App() {
                     setMessages([]);
                     setActiveCitation(null);
                   }}
-                  className="inline-flex items-center gap-1.5 rounded-md border border-zinc-800 bg-[#111113] px-2.5 py-1.5 text-xs text-zinc-400 transition hover:border-red-500/30 hover:text-red-400"
+                  className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md border border-zinc-800 bg-[#111113] px-2.5 py-1.5 text-xs text-zinc-400 transition hover:border-red-500/30 hover:text-red-400"
                 >
                   <Trash2 className="h-3.5 w-3.5" />
-                  Clear
+                  <span className="hidden sm:inline">Clear</span>
                 </button>
               </>
             )}
           </div>
         </header>
 
-        {/* Chat Area */}
-        <div className="flex-1 overflow-y-auto px-4 py-6 sm:px-8">
+        {/* Scrollable Chat / Empty State Area */}
+        <div ref={scrollRef} className="flex-1 overflow-y-auto px-4 py-6 sm:px-8">
           <div className="mx-auto max-w-3xl space-y-6">
             {messages.length === 0 ? (
-              <div className="py-10">
+              <div className="pb-6 pt-3">
                 <div className="max-w-xl">
                   <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-zinc-800 bg-[#111113] px-3 py-1 text-[11px] text-zinc-400">
                     <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
                     Closed-book RAG · Verified page citations
                   </div>
-                  <h2 className="text-3xl font-semibold tracking-tight text-zinc-50 sm:text-[2.1rem]">
+                  <h2 className="text-2xl font-semibold tracking-tight text-zinc-50 sm:text-3xl">
                     Ask anything about KLH Y25 academic regulations.
                   </h2>
-                  <p className="mt-2.5 text-sm leading-relaxed text-zinc-400">
-                    Answers are retrieved strictly from{" "}
-                    <span className="text-zinc-200">KLH_Document.pdf</span> — including the
-                    embedded grading tables on printed p.16 — with clickable page previews.
+                  <p className="mt-2 text-sm leading-relaxed text-zinc-400">
+                    Answers come strictly from{" "}
+                    <span className="text-zinc-200">KLH_Document.pdf</span> (pp. 2–29) — including
+                    recovered grading tables on p.16 — with inline clickable citations and PDF previews.
                   </p>
                 </div>
 
-                {/* Preset Queries */}
-                <div className="mt-9">
-                  <p className="mb-2.5 text-[11px] font-medium uppercase tracking-wider text-zinc-500">
-                    10 Test Queries
-                  </p>
+                {/* Preset Queries (no aggressive line clamping) */}
+                <div className="mt-7">
+                  <div className="mb-2.5 flex items-center justify-between">
+                    <p className="text-[11px] font-medium uppercase tracking-wider text-zinc-500">
+                      10 Official Test Queries
+                    </p>
+                    <button
+                      onClick={() => setBenchmarkOpen(true)}
+                      className="font-mono text-[11px] text-emerald-400 hover:underline"
+                    >
+                      Verify all live →
+                    </button>
+                  </div>
                   <div className="grid gap-2 sm:grid-cols-2">
                     {PRESET_QUERIES.filter((p) => p.tag === "handout").map((p) => (
                       <button
                         key={p.id}
                         onClick={() => askQuestion(p.query)}
-                        className="group flex flex-col items-start rounded-lg border border-zinc-800/90 bg-[#111113] px-3.5 py-3 text-left transition hover:border-zinc-600 hover:bg-[#161618]"
+                        className="group flex flex-col items-start rounded-lg border border-zinc-800/90 bg-[#111113] px-3.5 py-2.5 text-left transition hover:border-zinc-600 hover:bg-[#161618]"
                       >
                         <div className="flex w-full items-center justify-between">
                           <span className="font-mono text-[10px] font-medium text-zinc-500 group-hover:text-zinc-200">
@@ -369,7 +464,7 @@ export default function App() {
                             {p.label}
                           </span>
                         </div>
-                        <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-zinc-500 group-hover:text-zinc-300">
+                        <p className="mt-1 text-xs leading-relaxed text-zinc-500 group-hover:text-zinc-300">
                           {p.query}
                         </p>
                       </button>
@@ -378,7 +473,7 @@ export default function App() {
                 </div>
 
                 {/* Out-of-scope traps */}
-                <div className="mt-6">
+                <div className="mt-5">
                   <p className="mb-2 text-[11px] font-medium uppercase tracking-wider text-zinc-500">
                     Out-of-Scope Tests
                   </p>
@@ -397,7 +492,7 @@ export default function App() {
                 </div>
               </div>
             ) : (
-              messages.map((m) => (
+              messages.map((m, mIdx) => (
                 <div
                   key={m.id}
                   className={`flex ${m.role === "user" ? "justify-end" : "justify-start"}`}
@@ -408,20 +503,85 @@ export default function App() {
                     </div>
                   ) : (
                     <div className="w-full rounded-xl border border-zinc-800/90 bg-[#111113] p-5">
-                      <div className="mb-2.5 flex flex-wrap items-center gap-2">
-                        <span className="text-xs font-medium text-zinc-200">Rules AI</span>
-                        <StatusBadge status={m.status} />
-                        {m.isStreaming && (
-                          <span className="inline-flex items-center gap-1.5 font-mono text-[11px] text-zinc-500">
-                            <Loader2 className="h-3 w-3 animate-spin" />
-                            {streamMeta || "thinking"}
-                          </span>
+                      <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="text-xs font-medium text-zinc-200">Rules AI</span>
+                          <StatusBadge status={m.status} />
+                          {m.isStreaming && (
+                            <span className="inline-flex items-center gap-1.5 font-mono text-[11px] text-zinc-500">
+                              <Loader2 className="h-3 w-3 animate-spin" />
+                              {streamMeta || "thinking"}
+                            </span>
+                          )}
+                        </div>
+                        {!m.isStreaming && m.content && (
+                          <div className="flex items-center gap-1">
+                            {m.error && mIdx > 0 && (
+                              <button
+                                onClick={() => askQuestion(messages[mIdx - 1].content)}
+                                className="inline-flex items-center gap-1 rounded px-2 py-1 text-[11px] text-zinc-400 transition hover:bg-zinc-900 hover:text-zinc-100"
+                              >
+                                <RotateCcw className="h-3 w-3" />
+                                Retry
+                              </button>
+                            )}
+                            <button
+                              onClick={() => copyMessage(m.id, m.content)}
+                              className="inline-flex items-center gap-1 rounded px-2 py-1 text-[11px] text-zinc-500 transition hover:bg-zinc-900 hover:text-zinc-200"
+                              title="Copy answer"
+                            >
+                              {copiedId === m.id ? (
+                                <>
+                                  <Check className="h-3 w-3 text-emerald-400" />
+                                  Copied
+                                </>
+                              ) : (
+                                <>
+                                  <Copy className="h-3 w-3" />
+                                  Copy
+                                </>
+                              )}
+                            </button>
+                          </div>
                         )}
                       </div>
 
                       {m.content ? (
                         <div className="rag-prose">
-                          <ReactMarkdown remarkPlugins={[remarkGfm]}>{m.content}</ReactMarkdown>
+                          <ReactMarkdown
+                            remarkPlugins={[remarkGfm]}
+                            components={{
+                              a: ({ href, children }) => {
+                                if (href && href.startsWith("#cite-p")) {
+                                  const pg = parseInt(href.replace("#cite-p", ""), 10);
+                                  return (
+                                    <button
+                                      type="button"
+                                      onClick={() =>
+                                        openInlineCitation(pg, m.citations, String(children))
+                                      }
+                                      className="mx-0.5 inline-flex items-center gap-1 rounded border border-zinc-700/80 bg-zinc-900 px-1.5 py-0.5 align-baseline font-mono text-[11px] font-medium text-emerald-400 transition hover:border-emerald-500/60 hover:bg-zinc-800 hover:text-emerald-300"
+                                      title={`Inspect KLH_Document.pdf printed page ${pg}`}
+                                    >
+                                      {children}
+                                    </button>
+                                  );
+                                }
+                                return (
+                                  <a
+                                    href={href}
+                                    target="_blank"
+                                    rel="noreferrer"
+                                    className="text-zinc-200 underline decoration-zinc-600 hover:text-white"
+                                  >
+                                    {children}
+                                  </a>
+                                );
+                              },
+                            }}
+                          >
+                            {linkifyInlineCitations(m.content)}
+                          </ReactMarkdown>
                         </div>
                       ) : (
                         <div className="flex items-center gap-2 py-2 text-xs text-zinc-500">
@@ -430,12 +590,12 @@ export default function App() {
                         </div>
                       )}
 
-                      {/* Clickable Citation Pills */}
+                      {/* Clickable Source Pills */}
                       {m.citations && m.citations.length > 0 && (
                         <div className="mt-4 border-t border-zinc-800/80 pt-3">
                           <p className="mb-2 flex items-center gap-1.5 text-[10px] font-medium uppercase tracking-wider text-zinc-500">
                             <FileSearch className="h-3 w-3" />
-                            Sources
+                            Verified Sources (click to open PDF)
                           </p>
                           <div className="flex flex-wrap gap-1.5">
                             {m.citations.map((c, idx) => (
@@ -445,7 +605,7 @@ export default function App() {
                                 className="inline-flex items-center gap-1.5 rounded-md border border-zinc-800 bg-[#0d0d0f] px-2.5 py-1 text-xs text-zinc-300 transition hover:border-zinc-600 hover:text-white"
                               >
                                 <BookOpen className="h-3 w-3 text-zinc-500" />
-                                <span>{c.section}</span>
+                                <span>{c.subsection || c.section}</span>
                                 <span className="font-mono text-[10px] text-emerald-400">
                                   p.{c.printed_page}
                                 </span>
@@ -460,6 +620,21 @@ export default function App() {
                         </div>
                       )}
 
+                      {/* Contextual Follow-up Chips */}
+                      {!m.isStreaming && m.follow_ups && m.follow_ups.length > 0 && (
+                        <div className="mt-3.5 flex flex-wrap gap-1.5">
+                          {m.follow_ups.map((fq) => (
+                            <button
+                              key={fq}
+                              onClick={() => askQuestion(fq)}
+                              className="rounded-full border border-zinc-800 bg-[#0d0d0f] px-2.5 py-1 text-[11px] text-zinc-400 transition hover:border-zinc-600 hover:text-zinc-100"
+                            >
+                              {fq}
+                            </button>
+                          ))}
+                        </div>
+                      )}
+
                       {m.debug && (
                         <RagInspector
                           debug={m.debug}
@@ -471,7 +646,6 @@ export default function App() {
                 </div>
               ))
             )}
-            <div ref={endRef} />
           </div>
         </div>
 
@@ -485,6 +659,7 @@ export default function App() {
             className="mx-auto flex max-w-3xl items-end gap-2 rounded-xl border border-zinc-800 bg-[#111113] p-1.5 transition focus-within:border-zinc-600"
           >
             <textarea
+              ref={inputRef}
               rows={1}
               value={input}
               onChange={(e) => setInput(e.target.value)}
@@ -494,13 +669,13 @@ export default function App() {
                   askQuestion(input);
                 }
               }}
-              placeholder="Ask about attendance, grading, credits, honors, exams…"
-              className="w-full resize-none bg-transparent px-3 py-2 text-sm text-zinc-100 placeholder-zinc-500 outline-none"
+              placeholder="Ask a question… (press / to focus)"
+              className="min-h-[40px] w-full resize-none bg-transparent px-3 py-2.5 text-sm leading-snug text-zinc-100 placeholder-zinc-500 outline-none"
             />
             <button
               type="submit"
               disabled={loading || !input.trim()}
-              className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-zinc-100 text-zinc-950 transition hover:bg-white disabled:cursor-not-allowed disabled:bg-zinc-800 disabled:text-zinc-500"
+              className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-zinc-100 text-zinc-950 transition hover:bg-white disabled:cursor-not-allowed disabled:bg-zinc-800 disabled:text-zinc-500"
               title="Send"
             >
               {loading ? (
@@ -516,6 +691,12 @@ export default function App() {
       <EvidenceDrawer
         citation={activeCitation}
         onClose={() => setActiveCitation(null)}
+        onNavigatePage={(pg) => openPageDirect(pg, activeCitation?.section || "KLH Regulations")}
+      />
+      <BenchmarkModal
+        open={benchmarkOpen}
+        onClose={() => setBenchmarkOpen(false)}
+        onAskLive={(q) => askQuestion(q)}
       />
     </div>
   );

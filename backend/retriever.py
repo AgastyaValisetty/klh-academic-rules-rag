@@ -14,17 +14,18 @@ from .ingest import _tokenize_bm25
 from .schemas import RetrievedChunk
 
 
-# Conservative domain-specific synonym expansions for academic regulations
+# Conservative domain-specific synonym & student-paraphrase expansions for academic regulations
 SYNONYM_MAP: list[tuple[str, str]] = [
-    (r"\bcopying\b|\bcheat(?:ing)?\b|\bunauthori[sz]ed material\b|\bimpersonation\b", "malpractice examination penalty"),
-    (r"\bchange\s+(?:my\s+)?branch\b|\bbranch\s+change\b|\bslide\b", "change of branch eligibility semester CGPA"),
+    (r"\bcopying\b|\bcheat(?:ing)?\b|\bchits?\b|\bslips?\b|\bunauthori[sz]ed material\b|\bimpersonation\b|\bproxy\b|\bsomeone else\s+(?:to\s+)?write\b|\bwrite my exam\b", "malpractice examination penalty clause"),
+    (r"\bchange\s+(?:my\s+)?branch\b|\bbranch\s+change\b|\bslide\b", "branch transfer eligibility semester cgpa"),
     (r"\bmedical\b|\bsick\b|\bhospital\b|\bemergency\b", "medical condonation attendance certificate"),
-    (r"\bfirst class with distinction\b|\bfcd\b|\bdistinction\b", "first class distinction award of class supplementary"),
+    (r"\bfirst class with distinction\b|\bfcd\b|\bdistinction\b", "award of class first class distinction supplementary"),
     (r"\babsolute grading\b|\brelative grading\b|\bletter grade\b|\bgrade point\b", "grading process absolute relative table"),
     (r"\bbetterment\b|\bimprove (?:my )?grade\b", "betterment examination improvement honors"),
-    (r"\bminor\b|\bdouble major\b", "minor double major additional credits"),
-    (r"\bsummer\b|\bsummer term\b", "summer term maximum credits register"),
+    (r"\bminor\b|\bdouble major\b|\bsecond major\b", "minor double major additional credits"),
+    (r"\bsummer\s+(?:term|semester|credit|course|supply)\b", "summer term maximum credits register"),
     (r"\bpass\b|\bpassing\b", "pass minimum marks semester-in semester-end"),
+    (r"\battendn?ce\b|\battendence\b", "attendance minimum requirement promotion semester-end"),
 ]
 
 # Stopwords for query-term overlap checking in the out-of-scope gate
@@ -44,8 +45,23 @@ GATE_STOPWORDS = {
 
 def decompose_query(question: str) -> list[str]:
     """Deterministically decompose compound multi-part questions into focused sub-queries."""
+    # Lightweight typo/shorthand normalization for student queries (e.g., "wat is min attendnce reqd")
     q = question.strip()
-    subqueries: list[str] = [q]
+    norm_fixes = [
+        (r"\battendnce\b|\battendence\b", "attendance"),
+        (r"\breqd\b", "required"),
+        (r"\bmin\b", "minimum"),
+        (r"\bmax\b", "maximum"),
+        (r"\bwat\b", "what"),
+        (r"\bsem\b", "semester"),
+        (r"\bexams?\b", "examination"),
+        (r"\bsuppl[iy]\b", "supplementary"),
+        (r"\bper\s*cent\b", "percent"),
+    ]
+    q_norm = q
+    for pat, rep in norm_fixes:
+        q_norm = re.sub(pat, rep, q_norm, flags=re.IGNORECASE)
+    subqueries: list[str] = [q_norm]
 
     # Split on multiple '?' sentences
     q_parts = [p.strip() for p in re.split(r"\?\s+", q) if p.strip()]
@@ -74,7 +90,7 @@ def decompose_query(question: str) -> list[str]:
         if re.search(pat, q_lower):
             extras.append(exp)
     if extras:
-        subqueries.append(q + " " + " ".join(extras))
+        subqueries.append(re.sub(r"[?.,!]+", " ", q_norm).strip() + " " + " ".join(extras))
 
     # Deduplicate while preserving order
     seen: set[str] = set()
@@ -199,18 +215,39 @@ class HybridRetriever:
         # Select top candidates, guaranteeing atomic image tables rank well when grading/table asked
         top_indices = np.argsort(final_scores)[::-1][:k_fin]
 
-        # Special precision check: if user asks about absolute/relative grading or percentages like "72%",
-        # ensure the p.16 Vision-OCR tables are included in the candidate window if not already present.
+        # Cross-page continuation neighbor expansion:
+        # Never sever a rule description (e.g., "Clause 3: ..." at bottom of p.21)
+        # from its Penalty at the top of p.22!
+        selected_indices = list(int(i) for i in top_indices)
+        selected_set = set(selected_indices)
+        for idx in list(selected_indices[:4]):
+            txt_tail = self.chunks[idx]["text"].strip()
+            txt_head = txt_tail[:60].lower()
+            cur_page = self.chunks[idx]["printed_page"]
+            # If chunk ends with a Clause/rule header without Penalty, pull first chunk of next page
+            if re.search(r"Clause\s+\d+:(?:(?!Penalty:).){0,260}$", txt_tail, re.DOTALL):
+                for j, nc in enumerate(self.chunks):
+                    if nc["printed_page"] == cur_page + 1 and j not in selected_set and nc["chunk_id"].endswith("_01"):
+                        selected_indices.append(j)
+                        selected_set.add(j)
+                        break
+            # If chunk starts directly with "Penalty:", pull last prose chunk of previous page
+            if txt_head.startswith("penalty:"):
+                prev_candidates = [j for j, pc in enumerate(self.chunks) if pc["printed_page"] == cur_page - 1 and pc["content_type"] == "text"]
+                if prev_candidates and prev_candidates[-1] not in selected_set:
+                    selected_indices.append(prev_candidates[-1])
+                    selected_set.add(prev_candidates[-1])
+
+        # Guarantee p.16 Vision-OCR grading tables appear when grading table is asked
         ql = question.lower()
         if any(kw in ql for kw in ("absolute grading", "relative grading", "letter grade", "grade point")):
-            selected_set = set(int(i) for i in top_indices)
             for idx, c in enumerate(self.chunks):
                 if c["content_type"] == "table_image" and c["printed_page"] == 16 and idx not in selected_set:
-                    top_indices = np.append(top_indices[:-1], idx)
+                    selected_indices.append(idx)
                     selected_set.add(idx)
 
         results: list[RetrievedChunk] = []
-        for idx in top_indices:
+        for idx in selected_indices[: k_fin + 2]:
             c = self.chunks[int(idx)]
             results.append(
                 RetrievedChunk(
@@ -231,16 +268,27 @@ class HybridRetriever:
             )
 
         # --- Layer 1 Out-of-Scope Relevance Gate ---
-        content_terms = self._content_terms(question)
+        # Check against normalized query too so typos like "attendnce" still pass cleanly
+        q_gate = subqueries[0] if subqueries else question
+        content_terms = self._content_terms(q_gate)
         in_vocab_terms = [t for t in content_terms if t in self._vocab]
         vocab_ratio = (len(in_vocab_terms) / len(content_terms)) if content_terms else 0.0
         max_word_sim = float(best_word.max()) if len(best_word) else 0.0
         max_char_sim = float(best_char.max()) if len(best_char) else 0.0
 
-        # Also check if any single top chunk covers >= 1 strong content term
-        top_text = " ".join(self._chunk_text_lower[int(i)] for i in top_indices[:3])
+        # Also check if top chunks cover meaningful content terms
+        top_text = " ".join(self._chunk_text_lower[int(i)] for i in selected_indices[:4])
         covered_terms = [t for t in content_terms if t in top_text]
         coverage_ratio = (len(covered_terms) / len(content_terms)) if content_terms else 0.0
+
+        # Exact-vocab short-circuit: if every content word is genuinely in the doc AND in top chunks
+        # (e.g., "what is the role of mentor mentee", "what are special purpose semesters"), do not false-reject!
+        strong_exact_match = vocab_ratio >= 0.99 and coverage_ratio >= 0.99 and max_word_sim >= 0.10 or (
+            vocab_ratio >= 0.90 and coverage_ratio >= 0.75 and max_word_sim >= 0.16
+        )
+
+        # If a paraphrase synonym expanded the query strongly (e.g., "chits" -> "malpractice", "someone else write" -> "impersonation"), allow!
+        synonym_triggered = len(subqueries) > 1 and any("malpractice" in sq or "impersonation" in sq or "condonation" in sq for sq in subqueries[1:])
 
         gate_passed = True
         gate_reason = f"max_word={max_word_sim:.3f}, max_char={max_char_sim:.3f}, vocab_ratio={vocab_ratio:.2f}, coverage={coverage_ratio:.2f}"
@@ -248,9 +296,15 @@ class HybridRetriever:
         if len(content_terms) == 0:
             gate_passed = False
             gate_reason = "No meaningful query terms found."
+        elif strong_exact_match or (synonym_triggered and max_word_sim >= 0.12):
+            gate_passed = True
+            gate_reason = f"Strong domain match ({gate_reason})"
         elif coverage_ratio == 0.0:
             gate_passed = False
             gate_reason = f"Zero query-term coverage in top passages ({gate_reason})"
+        elif max_word_sim < 0.11:
+            gate_passed = False
+            gate_reason = f"Low word similarity to any regulation ({gate_reason})"
         elif max_char_sim < 0.20 and max_word_sim < 0.28:
             gate_passed = False
             gate_reason = f"Low semantic/char alignment with document ({gate_reason})"

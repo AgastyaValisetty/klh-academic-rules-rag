@@ -45,6 +45,7 @@ export interface ChatResponse {
   answer: string;
   status: "answered" | "partial" | "not_found";
   citations: Citation[];
+  follow_ups?: string[];
   debug?: DebugInfo | null;
 }
 
@@ -54,6 +55,7 @@ export interface Message {
   content: string;
   status?: "answered" | "partial" | "not_found";
   citations?: Citation[];
+  follow_ups?: string[];
   debug?: DebugInfo | null;
   isStreaming?: boolean;
   error?: string;
@@ -69,4 +71,43 @@ export interface DocumentStats {
   sections: { section: string; pages: number[]; chunk_count: number }[];
   models_configured: string[];
   vision_models_configured: string[];
+}
+
+export interface ChunkRecord {
+  chunk_id: string;
+  section: string;
+  subsection?: string | null;
+  printed_page: number;
+  pdf_page: number;
+  content_type: string;
+  text: string;
+}
+
+export interface BenchmarkRow {
+  id: string;
+  category: "handout" | "unseen" | "out_of_scope";
+  question: string;
+  expected_pages: number[];
+  retrieved_pages: number[];
+  top_sections: string[];
+  gate_passed: boolean;
+  top_score: number;
+  passed: boolean;
+  latency_ms: number;
+  subquery_count: number;
+}
+
+export interface BenchmarkResponse {
+  total_ms: number;
+  summary: {
+    handout_passed: number;
+    handout_total: number;
+    unseen_passed: number;
+    unseen_total: number;
+    oos_blocked: number;
+    oos_total: number;
+    overall_passed: number;
+    overall_total: number;
+  };
+  results: BenchmarkRow[];
 }

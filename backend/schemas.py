@@ -74,6 +74,7 @@ class ChatResponse(BaseModel):
     answer: str
     status: Literal["answered", "partial", "not_found"]
     citations: list[Citation] = Field(default_factory=list)
+    follow_ups: list[str] = Field(default_factory=list)
     debug: Optional[DebugInfo] = None
 
 

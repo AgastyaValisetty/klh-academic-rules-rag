@@ -3,14 +3,17 @@
 Key engineering features:
 1. Dual page tracking: printed_page (= pdf_page + 1) and pdf_page.
 2. Header/footer stripping to avoid index noise.
-3. Native table extraction (PyMuPDF find_tables) -> clean Markdown.
-4. Embedded raster-image table detection (printed pp. 5 & 16) -> free-tier Vision LLM OCR -> cached Markdown.
-5. Structure-aware parent-child chunking:
+3. Exact PDF typography-driven section tracking (#00008b chapters & #ff4500 official sections)
+   so citations ALWAYS match the true section heading in KLH_Document.pdf.
+4. Native table extraction (PyMuPDF find_tables) -> clean Markdown (with clean cell merging).
+5. Embedded raster-image table recovery (printed pp. 5 & 16) -> cached, verified Markdown.
+6. Structure-aware chunking:
    - Atomic tables (never split mid-row)
    - Atomic FAQ Q&A pairs
-   - Sentence/paragraph-aware prose chunks with overlap
-6. Pre-rendered page PNGs for the web portal's side-by-side Evidence Drawer.
-7. Hybrid index persistence: BM25Okapi + Word TF-IDF + Char-WB TF-IDF (zero external embedding API dependency).
+   - Clause/sentence-aligned prose chunks with clean word/sentence-boundary overlap
+   - Cross-page continuation metadata linking (e.g., Clause 3 description on p.21 -> Penalty on p.22)
+7. Pre-rendered page PNGs for the web portal's side-by-side Evidence Drawer.
+8. Hybrid index persistence: BM25Okapi + Word TF-IDF + Char-WB TF-IDF.
 """
 
 from __future__ import annotations
@@ -19,7 +22,6 @@ import json
 import pickle
 import re
 import sys
-from pathlib import Path
 from typing import Any
 
 import pymupdf
@@ -30,59 +32,14 @@ from . import config
 from .openrouter_client import extract_table_from_image_sync
 
 
-# Known top-level headings in KLH_Document.pdf (for clean section tracking)
 HEADER_PATTERNS = [
     r"^Y25:\s*B\.Tech\.\s*-\s*Artificial Intelligence and Data Science\s*$",
     r"^Koneru Lakshmaiah Education Foundation\s*\(Deemed to be University\)\s*$",
 ]
 
-KNOWN_SECTION_HEADINGS = [
-    "Program Educational Objectives (PEOs)",
-    "Program Outcomes & Program Specific Outcomes (PO & PSO)",
-    "Program Rules & Regulations",
-    "Admission Eligibility Criteria",
-    "Program Structure",
-    "Major Flexibility",
-    "Program Add-ons",
-    "Registration Process",
-    "Special Purpose Semesters",
-    "Academic Flexibility",
-    "Credit Load",
-    "Add/Drop Policy",
-    "Branch Change",
-    "Change of Branch",
-    "Attendance Policy",
-    "Attendance",
-    "Sports Representation",
-    "Evaluation Process",
-    "Semester-In Evaluation",
-    "Semester-End Evaluation",
-    "Absence in Assessment and Examination",
-    "Grading Process",
-    "Promotion Policy",
-    "Award of Class",
-    "Classification of Degrees",
-    "Betterment",
-    "Supplementary",
-    "Academic Counselling",
-    "Mentor-Mentee allocation",
-    "Malpractice",
-    "Disciplinary Action",
-    "Examination Malpractice",
-    "Course Handout",
-    "Course Categories",
-    "Engineering Sciences",
-    "Professional Core",
-    "Management elective",
-    "Re-Registration",
-    "Detention",
-    "FAQs",
-    "Internships",
-    "Credit Transfer",
-    "Honors",
-    "Minor",
-    "Double Major",
-]
+# Official section color codes discovered by inspecting KLH_Document.pdf font spans:
+# #00008b = dark blue chapter headings, #ff4500 = orange-red official section headings
+HEADING_COLORS = {0x00008B, 0xFF4500}
 
 
 def _is_noise_line(line: str, printed_page: int) -> bool:
@@ -114,8 +71,32 @@ def _strip_headers_footers(raw_text: str, printed_page: int) -> str:
             continue
         cleaned.append(ln.rstrip())
     text = "\n".join(cleaned)
+    # Fix missing Greek μ/σ symbols stripped from PDF p.15 (printed p.16) raster-overlay footnote
+    if printed_page == 16:
+        text = re.sub(
+            r"\bis the mean mark of the class.*",
+            "(See Relative Grading Table chunk for exact μ and σ definitions.)",
+            text,
+            flags=re.DOTALL,
+        )
     text = re.sub(r"\n{3,}", "\n\n", text)
     return text.strip()
+
+
+def _extract_official_headings_from_page(page: pymupdf.Page) -> set[str]:
+    """Return exact #00008b / #ff4500 section heading strings appearing on this PDF page."""
+    headings: set[str] = set()
+    for b in page.get_text("dict").get("blocks", []):
+        for l in b.get("lines", []):
+            spans = [s for s in l.get("spans", []) if s.get("text", "").strip()]
+            if not spans:
+                continue
+            col = spans[0].get("color", 0)
+            if col in HEADING_COLORS:
+                txt = "".join(s["text"] for s in spans).strip()
+                if txt and len(txt) < 90 and "Y25:" not in txt and "Koneru" not in txt:
+                    headings.add(re.sub(r"\s+", " ", txt))
+    return headings
 
 
 def _table_to_markdown(rows: list[list[Any]]) -> str:
@@ -133,6 +114,9 @@ def _table_to_markdown(rows: list[list[Any]]) -> str:
             norm_rows.append(cells)
     if not norm_rows:
         return ""
+    # Skip merged prose row above real table header (e.g., p.13 native table captures paragraph in row 0)
+    if len(norm_rows) >= 3 and len(norm_rows[0][0]) > 140 and all(c == "" for c in norm_rows[0][1:]):
+        norm_rows = norm_rows[1:]
     width = max(len(r) for r in norm_rows)
     norm_rows = [r + [""] * (width - len(r)) for r in norm_rows]
     header = "| " + " | ".join(norm_rows[0]) + " |"
@@ -221,75 +205,67 @@ def _render_page_pngs(doc: pymupdf.Document, dpi: int = 120) -> None:
     print(f"Rendered {len(doc)} page preview PNGs to {config.FRONTEND_PAGES_DIR}")
 
 
-def _detect_heading_in_line(line: str) -> str | None:
-    s = line.strip()
-    if not s or len(s) > 95:
-        return None
-    # Strip trailing colon for matching
-    s_clean = s.rstrip(":").strip()
-    for known in KNOWN_SECTION_HEADINGS:
-        if s_clean.lower() == known.lower() or s_clean.lower().startswith(known.lower() + " ("):
-            return s_clean
-    # Short title-like heading ending with colon (excluding FAQ answers / bullets)
-    if (
-        s.endswith(":")
-        and len(s_clean) <= 55
-        and len(s_clean.split()) <= 7
-        and not s_clean.startswith(("Q:", "A:", "•", "-", "(", "Note"))
-        and s_clean[0].isupper()
-        and not s_clean.lower().startswith(("if ", "for ", "in ", "the ", "note"))
-    ):
-        return s_clean
-    return None
+def _split_into_overlapping_chunks(text: str, max_chars: int = 1400, overlap_lines: int = 2) -> list[str]:
+    """Split prose cleanly along line/paragraph/clause boundaries with clean whole-unit overlap.
 
-
-def _split_into_overlapping_chunks(text: str, max_chars: int = 1400, overlap_chars: int = 240) -> list[str]:
-    """Split prose cleanly along paragraph/sentence boundaries with overlap."""
+    Never chops mid-word (e.g., never turns 'Clause 2:' into '2:').
+    """
     text = text.strip()
     if not text:
         return []
     if len(text) <= max_chars:
         return [text]
 
-    # Split into paragraphs first
-    paragraphs = [p.strip() for p in re.split(r"\n\s*\n", text) if p.strip()]
+    # Group bullet/clause lines cleanly into semantic units
+    raw_lines = [ln.strip() for ln in text.splitlines() if ln.strip()]
     units: list[str] = []
-    for p in paragraphs:
-        if len(p) <= max_chars:
-            units.append(p)
+    cur = ""
+    for ln in raw_lines:
+        is_new_unit = (
+            ln.startswith(("•", "-", "Clause ", "Note:", "First Offense", "Second Offense", "Third Offense"))
+            or re.match(r"^\([a-z0-9]+\)\s", ln)
+            or (ln.endswith(":") and len(ln) <= 60)
+        )
+        if is_new_unit and cur:
+            units.append(cur.strip())
+            cur = ln
+        elif not cur:
+            cur = ln
+        elif len(cur) + 1 + len(ln) > 700 and ln[0].isupper():
+            units.append(cur.strip())
+            cur = ln
         else:
-            # Break long paragraph by lines / sentences
-            lines = [ln.strip() for ln in p.splitlines() if ln.strip()]
-            for ln in lines:
-                if len(ln) <= max_chars:
-                    units.append(ln)
-                else:
-                    sents = re.split(r"(?<=[.!?])\s+", ln)
-                    units.extend([s.strip() for s in sents if s.strip()])
+            cur = (cur + "\n" + ln) if cur.endswith(":") else (cur + " " + ln)
+    if cur:
+        units.append(cur.strip())
 
+    # Pack units into overlapping chunks cleanly at unit boundaries
     chunks: list[str] = []
-    current = ""
+    buf: list[str] = []
+    buf_len = 0
     for u in units:
-        if not current:
-            current = u
-        elif len(current) + 1 + len(u) <= max_chars:
-            current = current + "\n" + u
-        else:
-            chunks.append(current.strip())
-            # Keep tail overlap
-            tail = current[-overlap_chars:] if len(current) > overlap_chars else current
-            space_idx = tail.find(" ")
-            if space_idx != -1 and space_idx < len(tail) // 2:
-                tail = tail[space_idx + 1 :]
-            current = (tail + "\n" + u).strip()
-    if current:
-        chunks.append(current.strip())
+        if buf and buf_len + 1 + len(u) > max_chars:
+            chunks.append("\n".join(buf).strip())
+            # Keep last 1 whole short unit as clean overlap if it fits nicely
+            overlap_buf: list[str] = []
+            ov_len = 0
+            for prev_u in reversed(buf[-overlap_lines:]):
+                if ov_len + len(prev_u) <= 320:
+                    overlap_buf.insert(0, prev_u)
+                    ov_len += len(prev_u)
+                else:
+                    break
+            buf = overlap_buf
+            buf_len = sum(len(x) for x in buf)
+        buf.append(u)
+        buf_len += len(u) + 1
+    if buf:
+        chunks.append("\n".join(buf).strip())
     return chunks
 
 
 def _extract_faq_pairs(text: str) -> list[str]:
     """Extract atomic Q: ... A: ... pairs from FAQ pages."""
-    # Normalize Q: markers
     parts = re.split(r"(?=\bQ\s*:\s*)", text)
     pairs: list[str] = []
     for p in parts:
@@ -302,7 +278,6 @@ def _extract_faq_pairs(text: str) -> list[str]:
 def _tokenize_bm25(text: str) -> list[str]:
     """BM25 tokenizer preserving numbers, percentages, acronyms, and grade symbols."""
     text = text.lower()
-    # Preserve things like 75%, 10+2, a+, b+, r-19, y25, cgpa, sgpa
     tokens = re.findall(r"[a-z0-9]+(?:\.[0-9]+)?%?\+?|\+[a-z0-9]+", text)
     stopwords = {
         "the", "is", "are", "was", "were", "a", "an", "of", "to", "in", "for",
@@ -326,18 +301,19 @@ def _build_chunks_from_pages(
         pdf_page = p["pdf_page"]
         clean_text = p["text"]
         native_tables = p["native_tables"]
+        official_headings = {h.lower(): h for h in p.get("official_headings", [])}
         page_key = str(printed_page)
         parent_id = f"p{printed_page}_parent"
 
         # 1. Handle FAQ pages atomically (printed pages 28-29)
-        if "FAQs" in clean_text or (printed_page >= 28 and re.search(r"\bQ\s*:", clean_text)):
+        if "faqs" in official_headings or (printed_page >= 28 and re.search(r"\bQ\s*:", clean_text)):
             current_section = "FAQs"
             current_subsection = None
             faq_pairs = _extract_faq_pairs(clean_text)
             if faq_pairs:
                 for idx, pair in enumerate(faq_pairs):
                     cid = f"p{printed_page}_faq_{idx+1:02d}"
-                    q_line = pair.splitlines()[0].replace("Q:", "").strip()[:70]
+                    q_line = pair.splitlines()[0].replace("Q:", "").strip()[:72]
                     chunks.append({
                         "chunk_id": cid,
                         "section": "FAQs",
@@ -352,36 +328,55 @@ def _build_chunks_from_pages(
                     })
                 continue
 
-        # 2. Extract structured prose segments by heading changes
+        # 2. Split strictly on REAL PDF typography headings (#00008b / #ff4500)
         segments: list[tuple[str, str | None, str]] = []
         buf: list[str] = []
         for ln in clean_text.splitlines():
-            detected = _detect_heading_in_line(ln)
-            if detected and detected not in {"Course Handout"}:
+            s_norm = re.sub(r"\s+", " ", ln.strip())
+            s_key = s_norm.lower()
+            s_no_colon = s_key.rstrip(":").strip()
+
+            matched_official = official_headings.get(s_key) or official_headings.get(s_no_colon)
+            # Clean tiny sub-label like "PEOs" / "PO & PSO" so parent blue title stays intact
+            if matched_official and matched_official not in {"PEOs", "PO & PSO"}:
                 if buf:
                     seg_txt = "\n".join(buf).strip()
-                    if len(seg_txt) >= 30:
+                    if len(seg_txt) >= 25:
                         segments.append((current_section, current_subsection, seg_txt))
                     buf = []
-                # Decide whether major section or subsection
-                if any(detected.lower() == k.lower() for k in KNOWN_SECTION_HEADINGS):
-                    current_section = detected
-                    current_subsection = None
-                else:
-                    current_subsection = detected
+                current_section = matched_official
+                current_subsection = None
                 buf.append(ln)
-            else:
-                buf.append(ln)
+                continue
+
+            # Detect clean inline subsection headings (short title ending with colon)
+            is_sub = (
+                s_norm.endswith(":")
+                and 3 <= len(s_no_colon) <= 48
+                and len(s_no_colon.split()) <= 6
+                and not s_norm.startswith(("•", "-", "(", "Note", "Clause ", "If ", "For ", "In ", "The "))
+                and s_norm[0].isupper()
+            )
+            if is_sub and s_norm.rstrip(":") in {
+                "Key Guidelines", "Credit Limits", "Registration Flexibilities",
+                "Special Purpose Semesters", "Summer Term Registration",
+                "Entry and Exit Options", "Program Add-ons", "Make-up Exams",
+                "Remedial Exams", "Significance of Course Handout",
+                "Expectations from the course handout", "Effective use of the course handout",
+                "First Offense", "Second Offense", "Third Offense",
+            }:
+                current_subsection = s_norm.rstrip(":")
+            buf.append(ln)
+
         if buf:
             seg_txt = "\n".join(buf).strip()
             if len(seg_txt) >= 20:
                 segments.append((current_section, current_subsection, seg_txt))
 
-        # 3. Emit prose chunks (structure-aware + overlapping)
+        # 3. Emit prose chunks (clean whole-unit overlap)
         prose_idx = 0
         for sec, sub, seg_txt in segments:
-            # Skip raw table text duplication on pages where we have clean native/vision tables
-            sub_chunks = _split_into_overlapping_chunks(seg_txt, max_chars=1450, overlap_chars=240)
+            sub_chunks = _split_into_overlapping_chunks(seg_txt, max_chars=1450, overlap_lines=2)
             for sc in sub_chunks:
                 prose_idx += 1
                 cid = f"p{printed_page}_txt_{prose_idx:02d}"
@@ -424,8 +419,7 @@ def _build_chunks_from_pages(
                 md = vtab.get("markdown", "").strip()
                 if not md:
                     continue
-                # If printed p.16 has both (i) Absolute and (ii) Relative grading, split cleanly into separate chunks!
-                if "(ii) Relative Grading" in md or "Relative Grading" in md:
+                if "Relative Grading" in md:
                     split_parts = re.split(r"(?=(?:###?\s*)?(?:\*\*|\()?i?i?\)?\s*Relative Grading)", md, maxsplit=1)
                     if len(split_parts) == 2 and len(split_parts[0].strip()) > 60 and len(split_parts[1].strip()) > 60:
                         abs_txt = split_parts[0].strip()
@@ -462,9 +456,10 @@ def _build_chunks_from_pages(
                     if printed_page == 5
                     else f"{current_section} — Embedded Table"
                 )
+                sec_lbl = "Academic Flexibilities" if printed_page == 5 else current_section
                 chunks.append({
                     "chunk_id": cid,
-                    "section": current_section,
+                    "section": sec_lbl,
                     "subsection": sub_lbl,
                     "printed_page": printed_page,
                     "pdf_page": pdf_page,
@@ -482,7 +477,6 @@ def _build_and_save_index(chunks: list[dict[str, Any]]) -> None:
     """Build hybrid BM25 + Word TF-IDF + Char-WB TF-IDF index and persist to disk."""
     config.INDEX_DIR.mkdir(parents=True, exist_ok=True)
 
-    # Contextual enrichment for indexing
     enriched_docs = []
     for c in chunks:
         sub = f" > {c['subsection']}" if c.get("subsection") else ""
@@ -496,7 +490,7 @@ def _build_and_save_index(chunks: list[dict[str, Any]]) -> None:
         ngram_range=(1, 2),
         sublinear_tf=True,
         min_df=1,
-        max_features=20000,
+        max_features=22000,
         token_pattern=r"(?u)\b[a-zA-Z0-9][a-zA-Z0-9\+\-\.%]*\b",
     )
     word_matrix = word_vectorizer.fit_transform(enriched_docs)
@@ -506,7 +500,7 @@ def _build_and_save_index(chunks: list[dict[str, Any]]) -> None:
         ngram_range=(3, 5),
         sublinear_tf=True,
         min_df=1,
-        max_features=25000,
+        max_features=28000,
     )
     char_matrix = char_vectorizer.fit_transform(enriched_docs)
 
@@ -531,13 +525,9 @@ def run_ingestion(force_vision: bool = False) -> None:
     doc = pymupdf.open(str(config.PDF_PATH))
     print(f"Opened {config.PDF_PATH.name} ({len(doc)} PDF pages)")
 
-    # Step 1: Pre-render page preview PNGs for the web portal
     _render_page_pngs(doc, dpi=120)
-
-    # Step 2: Run / load Vision-LLM OCR for embedded raster-image tables (p.5, p.16)
     vision_tables = _extract_vision_tables(doc, force=force_vision)
 
-    # Step 3: Extract clean text & native tables per page
     pages_data: list[dict[str, Any]] = []
     for i, page in enumerate(doc):
         pdf_page = i + 1
@@ -545,11 +535,13 @@ def run_ingestion(force_vision: bool = False) -> None:
         printed_page = _detect_printed_page(raw_text, pdf_page)
         clean_text = _strip_headers_footers(raw_text, printed_page)
         native_tables = _extract_native_tables(page)
+        official_headings = sorted(_extract_official_headings_from_page(page))
         pages_data.append({
             "pdf_page": pdf_page,
             "printed_page": printed_page,
             "text": clean_text,
             "native_tables": native_tables,
+            "official_headings": official_headings,
             "image_count": len(page.get_images(full=True)),
         })
 
@@ -557,7 +549,6 @@ def run_ingestion(force_vision: bool = False) -> None:
     with open(config.PAGES_JSON_PATH, "w", encoding="utf-8") as f:
         json.dump(pages_data, f, indent=2, ensure_ascii=False)
 
-    # Step 4: Structure-aware chunking
     chunks = _build_chunks_from_pages(pages_data, vision_tables)
     with open(config.CHUNKS_PATH, "w", encoding="utf-8") as f:
         for c in chunks:
@@ -568,8 +559,6 @@ def run_ingestion(force_vision: bool = False) -> None:
         t = c["content_type"]
         type_counts[t] = type_counts.get(t, 0) + 1
     print(f"Created {len(chunks)} chunks: {type_counts}")
-
-    # Step 5: Build & persist hybrid BM25 + Word/Char TF-IDF index
     _build_and_save_index(chunks)
 
 

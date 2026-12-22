@@ -1,4 +1,4 @@
-import type { ChatResponse, DocumentStats } from "../types";
+import type { BenchmarkResponse, ChatResponse, ChunkRecord, DocumentStats } from "../types";
 
 export async function fetchDocumentStats(): Promise<DocumentStats> {
   const res = await fetch("/api/document/stats");
@@ -6,9 +6,16 @@ export async function fetchDocumentStats(): Promise<DocumentStats> {
   return res.json();
 }
 
-export async function fetchChunk(chunkId: string): Promise<{ text: string; section: string; subsection?: string; printed_page: number; pdf_page: number; content_type: string }> {
-  const res = await fetch(`/api/chunks/${encodeURIComponent(chunkId)}`);
-  if (!res.ok) throw new Error(`Chunk fetch failed: HTTP ${res.status}`);
+export async function fetchChunksByPage(page: number): Promise<ChunkRecord[]> {
+  const res = await fetch(`/api/chunks?page=${page}`);
+  if (!res.ok) throw new Error(`Chunks fetch failed: HTTP ${res.status}`);
+  const data = await res.json();
+  return data.chunks ?? [];
+}
+
+export async function fetchBenchmark(): Promise<BenchmarkResponse> {
+  const res = await fetch("/api/benchmark");
+  if (!res.ok) throw new Error(`Benchmark failed: HTTP ${res.status}`);
   return res.json();
 }
 
@@ -28,7 +35,6 @@ export async function streamChat(
   });
 
   if (!res.ok || !res.body) {
-    // Fallback to non-streaming endpoint
     const fb = await fetch("/api/chat", {
       method: "POST",
       headers: { "Content-Type": "application/json" },

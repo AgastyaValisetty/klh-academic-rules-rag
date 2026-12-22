@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from collections import Counter
 from contextlib import asynccontextmanager
+import json
+import time
 from typing import Any
 
 from fastapi import FastAPI, HTTPException
@@ -103,6 +105,60 @@ async def get_chunk(chunk_id: str) -> dict[str, Any]:
         if c["chunk_id"] == chunk_id:
             return c
     raise HTTPException(status_code=404, detail=f"Chunk {chunk_id} not found")
+
+
+@app.get("/api/benchmark")
+async def run_live_benchmark() -> dict[str, Any]:
+    """Run live deterministic retrieval & out-of-scope gate benchmark for Judge Mode."""
+    if not pipeline:
+        raise HTTPException(status_code=503, detail="RAG index not initialized")
+    cases_path = config.BASE_DIR / "eval" / "test_cases.json"
+    if not cases_path.exists():
+        raise HTTPException(status_code=404, detail="eval/test_cases.json not found")
+    with open(cases_path, "r", encoding="utf-8") as f:
+        cases = json.load(f)
+
+    t0 = time.perf_counter()
+    results = []
+    for tc in cases:
+        qt0 = time.perf_counter()
+        chunks, subqs, top_score, gate_passed, gate_reason = pipeline.retriever.retrieve(tc["question"])
+        elapsed_ms = (time.perf_counter() - qt0) * 1000.0
+        exp = set(tc["expected_pages"])
+        ret = sorted({c.printed_page for c in chunks})
+        is_oos = tc["category"] == "out_of_scope"
+        passed = (not gate_passed) if is_oos else (gate_passed and bool(exp & set(ret)))
+        results.append({
+            "id": tc["id"],
+            "category": tc["category"],
+            "question": tc["question"],
+            "expected_pages": sorted(exp),
+            "retrieved_pages": ret,
+            "top_sections": list(dict.fromkeys(f"{c.section} (p.{c.printed_page})" for c in chunks[:3])),
+            "gate_passed": gate_passed,
+            "top_score": top_score,
+            "passed": passed,
+            "latency_ms": round(elapsed_ms, 1),
+            "subquery_count": len(subqs),
+        })
+    total_ms = (time.perf_counter() - t0) * 1000.0
+    handout = [r for r in results if r["category"] == "handout"]
+    unseen = [r for r in results if r["category"] == "unseen"]
+    oos = [r for r in results if r["category"] == "out_of_scope"]
+    return {
+        "total_ms": round(total_ms, 1),
+        "summary": {
+            "handout_passed": sum(1 for r in handout if r["passed"]),
+            "handout_total": len(handout),
+            "unseen_passed": sum(1 for r in unseen if r["passed"]),
+            "unseen_total": len(unseen),
+            "oos_blocked": sum(1 for r in oos if r["passed"]),
+            "oos_total": len(oos),
+            "overall_passed": sum(1 for r in results if r["passed"]),
+            "overall_total": len(results),
+        },
+        "results": results,
+    }
 
 
 @app.post("/api/chat", response_model=ChatResponse)

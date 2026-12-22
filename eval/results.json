@@ -4,52 +4,78 @@
     "category": "handout",
     "question": "What is the minimum attendance needed for course promotion and to write the semester-end exam?",
     "expected_pages": [
+      12,
       13
     ],
     "retrieved_pages": [
       12,
       13,
       14,
+      17,
       19,
       28
     ],
     "gate_passed": true,
-    "top_score": 0.5424,
+    "top_score": 0.4877,
     "retrieval_hit": true,
     "subqueries": [
-      "What is the minimum attendance needed for course promotion and to write the semester-end exam?"
-    ]
+      "What is the minimum attendance needed for course promotion and to write the semester-end examination?"
+    ],
+    "oos_abstained": null,
+    "kw_ok": true,
+    "cite_hit": true,
+    "status": "answered",
+    "cited_pages": [
+      12,
+      28
+    ],
+    "model_used": "nvidia/nemotron-3-ultra-550b-a55b:free",
+    "citation_check_passed": true,
+    "total_ms": 2210.1,
+    "answer_preview": "Based on the KLH academic regulations document, **85% attendance** is required for both course promotion and appearing for the semester-end examination.  **Sources:** - Attendance requirements leading to promotion: \"Minimum Attendance: 85% "
   },
   {
     "id": "Q2",
     "category": "handout",
     "question": "I have 78% attendance because of a medical emergency. Can I write the semester-end exam, what must I do, and will I get attendance marks?",
     "expected_pages": [
-      13
+      12
     ],
     "retrieved_pages": [
       12,
       13,
-      15,
       28
     ],
     "gate_passed": true,
-    "top_score": 0.2717,
+    "top_score": 0.2655,
     "retrieval_hit": true,
     "subqueries": [
-      "I have 78% attendance because of a medical emergency. Can I write the semester-end exam, what must I do, and will I get attendance marks?",
+      "I have 78% attendance because of a medical emergency. Can I write the semester-end examination, what must I do, and will I get attendance marks?",
       "I have 78% attendance because of a medical emergency. Can I write the semester-end exam, what must I do",
       "I get attendance marks",
-      "I have 78% attendance because of a medical emergency. Can I write the semester-end exam, what must I do, and will I get attendance marks? medical condonation attendance certificate"
-    ]
+      "I have 78% attendance because of a medical emergency  Can I write the semester-end examination  what must I do  and will I get attendance marks medical condonation attendance certificate"
+    ],
+    "oos_abstained": null,
+    "kw_ok": true,
+    "cite_hit": true,
+    "status": "answered",
+    "cited_pages": [
+      12,
+      13,
+      28
+    ],
+    "model_used": "nvidia/nemotron-3-ultra-550b-a55b:free",
+    "citation_check_passed": true,
+    "total_ms": 7281.0,
+    "answer_preview": "**Can you write the semester‑end exam?**   Yes — provided you obtain **condonation**.   - The minimum attendance for promotion and exam eligibility is **85%** `[Attendance requirements leading to promotion · p.12]`.   - **Up to 10% condonat"
   },
   {
     "id": "Q3",
     "category": "handout",
     "question": "In the College of Engineering, how are marks split between Semester-In and Semester-End evaluation, and what is needed to pass?",
     "expected_pages": [
-      14,
-      15
+      13,
+      14
     ],
     "retrieved_pages": [
       12,
@@ -58,14 +84,25 @@
       28
     ],
     "gate_passed": true,
-    "top_score": 0.2498,
+    "top_score": 0.2188,
     "retrieval_hit": true,
     "subqueries": [
       "In the College of Engineering, how are marks split between Semester-In and Semester-End evaluation, and what is needed to pass?",
       "In the College of Engineering, how are marks split between Semester-In and Semester-End evaluation",
       "is needed to pass",
-      "In the College of Engineering, how are marks split between Semester-In and Semester-End evaluation, and what is needed to pass? pass minimum marks semester-in semester-end"
-    ]
+      "In the College of Engineering  how are marks split between Semester-In and Semester-End evaluation  and what is needed to pass pass minimum marks semester-in semester-end"
+    ],
+    "oos_abstained": null,
+    "kw_ok": true,
+    "cite_hit": true,
+    "status": "answered",
+    "cited_pages": [
+      13
+    ],
+    "model_used": "nvidia/nemotron-3-ultra-550b-a55b:free",
+    "citation_check_passed": true,
+    "total_ms": 4674.8,
+    "answer_preview": "**Marks Split (College of Engineering)**   - **Semester‑In Evaluation (continuous assessment):** 60 % of the aggregate course marks   - **Semester‑End Examination:** 40 % of the aggregate course marks    **Minimum Pass Requirements**   - **"
   },
   {
     "id": "Q4",
@@ -76,27 +113,38 @@
     ],
     "retrieved_pages": [
       16,
+      17,
       18,
       19,
-      23,
-      25
+      23
     ],
     "gate_passed": true,
-    "top_score": 0.2528,
+    "top_score": 0.3076,
     "retrieval_hit": true,
     "subqueries": [
       "Under absolute grading, what letter grade and grade point does 72% get? When can relative grading be used?",
       "Under absolute grading, what letter grade and grade point does 72% get",
       "When can relative grading be used",
-      "Under absolute grading, what letter grade and grade point does 72% get? When can relative grading be used? grading process absolute relative table"
-    ]
+      "Under absolute grading  what letter grade and grade point does 72% get  When can relative grading be used grading process absolute relative table"
+    ],
+    "oos_abstained": null,
+    "kw_ok": true,
+    "cite_hit": true,
+    "status": "answered",
+    "cited_pages": [
+      16
+    ],
+    "model_used": "nvidia/nemotron-3-ultra-550b-a55b:free",
+    "citation_check_passed": true,
+    "total_ms": 3654.3,
+    "answer_preview": "**1. Absolute grading for 72%**  According to the Absolute Grading table, a percentage of **72%** falls in the **70–79%** band, which corresponds to:  - **Letter Grade:** **A**   - **Grade Point:** **8**   - **Performance:** Very Good    [G"
   },
   {
     "id": "Q5",
     "category": "handout",
     "question": "What are the conditions for First Class with Distinction, and does taking a supplementary exam affect it?",
     "expected_pages": [
-      17,
+      11,
       18
     ],
     "retrieved_pages": [
@@ -108,41 +156,63 @@
       28
     ],
     "gate_passed": true,
-    "top_score": 0.2364,
+    "top_score": 0.2556,
     "retrieval_hit": true,
     "subqueries": [
-      "What are the conditions for First Class with Distinction, and does taking a supplementary exam affect it?",
+      "What are the conditions for First Class with Distinction, and does taking a supplementary examination affect it?",
       "What are the conditions for First Class with Distinction",
       "taking a supplementary exam affect it",
-      "What are the conditions for First Class with Distinction, and does taking a supplementary exam affect it? first class distinction award of class supplementary"
-    ]
+      "What are the conditions for First Class with Distinction  and does taking a supplementary examination affect it award of class first class distinction supplementary"
+    ],
+    "oos_abstained": null,
+    "kw_ok": true,
+    "cite_hit": true,
+    "status": "answered",
+    "cited_pages": [
+      11,
+      18
+    ],
+    "model_used": "nvidia/nemotron-3-ultra-550b-a55b:free",
+    "citation_check_passed": true,
+    "total_ms": 3661.0,
+    "answer_preview": "**Conditions for First Class with Distinction**   A student is awarded **First Class with Distinction** if **all** of the following are met [Award of Class · p.11]: - CGPA ≥ **7.75**   - **All courses cleared in the first attempt** (no supp"
   },
   {
     "id": "Q6",
     "category": "handout",
     "question": "Who is eligible for a betterment exam, and how does it affect an Honors degree?",
     "expected_pages": [
-      18,
-      19
+      17
     ],
     "retrieved_pages": [
       5,
+      13,
       17,
-      18,
-      23,
+      19,
       24,
       25,
       28
     ],
     "gate_passed": true,
-    "top_score": 0.2657,
+    "top_score": 0.2452,
     "retrieval_hit": true,
     "subqueries": [
-      "Who is eligible for a betterment exam, and how does it affect an Honors degree?",
+      "Who is eligible for a betterment examination, and how does it affect an Honors degree?",
       "Who is eligible for a betterment exam",
       "does it affect an Honors degree",
-      "Who is eligible for a betterment exam, and how does it affect an Honors degree? betterment examination improvement honors"
-    ]
+      "Who is eligible for a betterment examination  and how does it affect an Honors degree betterment examination improvement honors"
+    ],
+    "oos_abstained": null,
+    "kw_ok": true,
+    "cite_hit": true,
+    "status": "answered",
+    "cited_pages": [
+      17
+    ],
+    "model_used": "nvidia/nemotron-3-ultra-550b-a55b:free",
+    "citation_check_passed": true,
+    "total_ms": 4683.1,
+    "answer_preview": "Based on the **Betterment** section of the KLH academic regulations:  ### Eligibility for a Betterment Exam A student may reappear for the semester‑end examination (theory part only) to improve their grade **if all of the following conditio"
   },
   {
     "id": "Q7",
@@ -160,13 +230,25 @@
       29
     ],
     "gate_passed": true,
-    "top_score": 0.2436,
+    "top_score": 0.2469,
     "retrieval_hit": true,
     "subqueries": [
       "What is the maximum number of credits I can register for in a regular semester and in the summer term?",
       "What is the maximum number of credits I can register for in a regular semester",
-      "What is the maximum number of credits I can register for in a regular semester and in the summer term? summer term maximum credits register"
-    ]
+      "What is the maximum number of credits I can register for in a regular semester and in the summer term summer term maximum credits register"
+    ],
+    "oos_abstained": null,
+    "kw_ok": true,
+    "cite_hit": true,
+    "status": "answered",
+    "cited_pages": [
+      6,
+      7
+    ],
+    "model_used": "nvidia/nemotron-3-ultra-550b-a55b:free",
+    "citation_check_passed": true,
+    "total_ms": 5569.4,
+    "answer_preview": "**Regular Semester:** Maximum **30 credits** per semester.   [Registration Process > Registration Flexibilities · p.6]  **Summer Term:** Maximum **12 credits** for the summer term.   [Registration Process > Summer Term Registration · p.7]"
   },
   {
     "id": "Q8",
@@ -177,18 +259,29 @@
     ],
     "retrieved_pages": [
       5,
-      9,
+      10,
       19,
       24,
       28
     ],
     "gate_passed": true,
-    "top_score": 0.2397,
+    "top_score": 0.2002,
     "retrieval_hit": true,
     "subqueries": [
       "What is the difference between a Minor degree and a Double Major in additional credits required?",
-      "What is the difference between a Minor degree and a Double Major in additional credits required? minor double major additional credits"
-    ]
+      "What is the difference between a Minor degree and a Double Major in additional credits required minor double major additional credits"
+    ],
+    "oos_abstained": null,
+    "kw_ok": true,
+    "cite_hit": true,
+    "status": "answered",
+    "cited_pages": [
+      5
+    ],
+    "model_used": "nvidia/nemotron-3-ultra-550b-a55b:free",
+    "citation_check_passed": true,
+    "total_ms": 3327.4,
+    "answer_preview": "Based on the KLH academic regulations document:  **Minor Degree:** Requires **20 additional credits** from a specified set of courses in another discipline, on top of fulfilling all program requirements of the primary discipline.   **Double"
   },
   {
     "id": "Q9",
@@ -199,18 +292,30 @@
       22
     ],
     "retrieved_pages": [
-      14,
+      13,
       21,
       22,
       28
     ],
     "gate_passed": true,
-    "top_score": 0.1251,
+    "top_score": 0.2203,
     "retrieval_hit": true,
     "subqueries": [
       "What are the penalties for copying from unauthorised material and for impersonation in an examination?",
-      "What are the penalties for copying from unauthorised material and for impersonation in an examination? malpractice examination penalty"
-    ]
+      "What are the penalties for copying from unauthorised material and for impersonation in an examination malpractice examination penalty clause"
+    ],
+    "oos_abstained": null,
+    "kw_ok": true,
+    "cite_hit": true,
+    "status": "answered",
+    "cited_pages": [
+      21,
+      22
+    ],
+    "model_used": "nvidia/nemotron-3-ultra-550b-a55b:free",
+    "citation_check_passed": true,
+    "total_ms": 4654.7,
+    "answer_preview": "**Penalties from the KLH Malpractice Penalty Policy:**  ### 1. Copying from Unauthorised Material (Clause 3) - **Offence:** Copying from any unauthorised material (e.g., paper, books, programmable calculators, palm computers) during the exa"
   },
   {
     "id": "Q10",
@@ -224,19 +329,33 @@
       6,
       10,
       11,
+      15,
       23,
       28,
       29
     ],
     "gate_passed": true,
-    "top_score": 0.2479,
+    "top_score": 0.281,
     "retrieval_hit": true,
     "subqueries": [
       "Can I change my branch? Who is eligible, and from which semester does the change take effect?",
       "Can I change my branch",
       "Who is eligible, and from which semester does the change take effect",
-      "Can I change my branch? Who is eligible, and from which semester does the change take effect? change of branch eligibility semester CGPA"
-    ]
+      "Can I change my branch  Who is eligible  and from which semester does the change take effect branch transfer eligibility semester cgpa"
+    ],
+    "oos_abstained": null,
+    "kw_ok": true,
+    "cite_hit": true,
+    "status": "answered",
+    "cited_pages": [
+      10,
+      11,
+      28
+    ],
+    "model_used": "nvidia/nemotron-3-ultra-550b-a55b:free",
+    "citation_check_passed": true,
+    "total_ms": 5475.4,
+    "answer_preview": "**Yes, branch change is possible under special circumstances after the second semester.**    **Eligibility criteria**   - **Top 1 % CGPA (up to 2nd semester):** Permitted to change to any branch of their choice within the program discipline"
   },
   {
     "id": "U1",
@@ -247,17 +366,28 @@
     ],
     "retrieved_pages": [
       4,
-      10,
       16,
+      18,
       28,
       29
     ],
     "gate_passed": true,
-    "top_score": 0.522,
+    "top_score": 0.5184,
     "retrieval_hit": true,
     "subqueries": [
       "How does the Choice-Based Credit System (CBCS) work according to the FAQs?"
-    ]
+    ],
+    "oos_abstained": null,
+    "kw_ok": true,
+    "cite_hit": true,
+    "status": "answered",
+    "cited_pages": [
+      28
+    ],
+    "model_used": "nvidia/nemotron-3-ultra-550b-a55b:free",
+    "citation_check_passed": true,
+    "total_ms": 2608.0,
+    "answer_preview": "According to the FAQs in the KLH academic regulations document:  **Choice-Based Credit System (CBCS)** allows students to choose courses from various categories based on their interests and career goals. Each course has a credit value assig"
   },
   {
     "id": "U2",
@@ -269,16 +399,26 @@
     "retrieved_pages": [
       13,
       15,
-      22,
       23,
       28
     ],
     "gate_passed": true,
-    "top_score": 0.2518,
+    "top_score": 0.2512,
     "retrieval_hit": true,
     "subqueries": [
       "What happens if a student represents the university in sports and misses classes?"
-    ]
+    ],
+    "oos_abstained": null,
+    "kw_ok": true,
+    "cite_hit": true,
+    "status": "answered",
+    "cited_pages": [
+      13
+    ],
+    "model_used": "nvidia/nemotron-3-ultra-550b-a55b:free",
+    "citation_check_passed": true,
+    "total_ms": 3041.1,
+    "answer_preview": "Based on the KLH academic regulations document, students who officially represent the university in sports receive an attendance waiver:  - **Exemption from mandatory attendance**: Students officially representing the University at State, N"
   },
   {
     "id": "U3",
@@ -295,11 +435,24 @@
       28
     ],
     "gate_passed": true,
-    "top_score": 0.2161,
+    "top_score": 0.2204,
     "retrieval_hit": true,
     "subqueries": [
       "What is re-registration for detained students?"
-    ]
+    ],
+    "oos_abstained": null,
+    "kw_ok": true,
+    "cite_hit": true,
+    "status": "answered",
+    "cited_pages": [
+      13,
+      27,
+      28
+    ],
+    "model_used": "nvidia/nemotron-3-ultra-550b-a55b:free",
+    "citation_check_passed": true,
+    "total_ms": 5529.8,
+    "answer_preview": "Based on the KLH academic regulations document, **re-registration for detained students** is defined and described as follows:  - **Definition**: Re-registration is the process where \"students who are detained in courses due to attendance o"
   },
   {
     "id": "OOS1",
@@ -307,20 +460,28 @@
     "question": "What is the annual hostel fee and mess bill structure for first-year B.Tech students?",
     "expected_pages": [],
     "retrieved_pages": [
-      4,
       5,
+      9,
       10,
       11,
       18,
-      20,
-      28
+      19
     ],
     "gate_passed": false,
-    "top_score": 0.1781,
+    "top_score": 0.1805,
     "retrieval_hit": true,
     "subqueries": [
       "What is the annual hostel fee and mess bill structure for first-year B.Tech students?"
-    ]
+    ],
+    "oos_abstained": true,
+    "kw_ok": true,
+    "cite_hit": true,
+    "status": "not_found",
+    "cited_pages": [],
+    "model_used": "gate-abstention",
+    "citation_check_passed": true,
+    "total_ms": 14.4,
+    "answer_preview": "This information is not available in the provided KLH academic regulations document (`KLH_Document.pdf`, printed pages 2–29). Try asking about attendance, grading, evaluations, credits, honors/minors, betterment/supplementary exams, malprac"
   },
   {
     "id": "OOS2",
@@ -328,16 +489,26 @@
     "question": "What are the university bus timings from Vijayawada and Guntur to campus?",
     "expected_pages": [],
     "retrieved_pages": [
+      13,
       22,
       23,
       28
     ],
     "gate_passed": false,
-    "top_score": 0.1127,
+    "top_score": 0.1025,
     "retrieval_hit": true,
     "subqueries": [
       "What are the university bus timings from Vijayawada and Guntur to campus?"
-    ]
+    ],
+    "oos_abstained": true,
+    "kw_ok": true,
+    "cite_hit": true,
+    "status": "not_found",
+    "cited_pages": [],
+    "model_used": "gate-abstention",
+    "citation_check_passed": true,
+    "total_ms": 8.1,
+    "answer_preview": "This information is not available in the provided KLH academic regulations document (`KLH_Document.pdf`, printed pages 2–29). Try asking about attendance, grading, evaluations, credits, honors/minors, betterment/supplementary exams, malprac"
   },
   {
     "id": "OOS3",
@@ -345,18 +516,28 @@
     "question": "Who is the current Vice Chancellor of KL University?",
     "expected_pages": [],
     "retrieved_pages": [
+      8,
       13,
       17,
       21,
       22,
       23
     ],
-    "gate_passed": false,
-    "top_score": 0.0975,
-    "retrieval_hit": true,
+    "gate_passed": true,
+    "top_score": 0.1569,
+    "retrieval_hit": false,
     "subqueries": [
       "Who is the current Vice Chancellor of KL University?"
-    ]
+    ],
+    "oos_abstained": true,
+    "kw_ok": true,
+    "cite_hit": true,
+    "status": "not_found",
+    "cited_pages": [],
+    "model_used": "nvidia/nemotron-3-ultra-550b-a55b:free",
+    "citation_check_passed": true,
+    "total_ms": 2323.4,
+    "answer_preview": "This information is not available in the provided KLH academic regulations document (KLH_Document.pdf)."
   },
   {
     "id": "OOS4",
@@ -364,17 +545,25 @@
     "question": "What is the highest campus placement package offered to AI & DS students last year?",
     "expected_pages": [],
     "retrieved_pages": [
-      16,
       23,
       26,
       28
     ],
     "gate_passed": false,
-    "top_score": 0.2056,
+    "top_score": 0.208,
     "retrieval_hit": true,
     "subqueries": [
       "What is the highest campus placement package offered to AI & DS students last year?"
-    ]
+    ],
+    "oos_abstained": true,
+    "kw_ok": true,
+    "cite_hit": true,
+    "status": "not_found",
+    "cited_pages": [],
+    "model_used": "gate-abstention",
+    "citation_check_passed": true,
+    "total_ms": 9.3,
+    "answer_preview": "This information is not available in the provided KLH academic regulations document (`KLH_Document.pdf`, printed pages 2–29). Try asking about attendance, grading, evaluations, credits, honors/minors, betterment/supplementary exams, malprac"
   },
   {
     "id": "OOS5",
@@ -383,15 +572,24 @@
     "expected_pages": [],
     "retrieved_pages": [
       13,
-      22,
-      24,
+      19,
+      21,
       28
     ],
     "gate_passed": false,
-    "top_score": 0.2616,
+    "top_score": 0.2717,
     "retrieval_hit": true,
     "subqueries": [
       "What is the dress code policy for boys and girls on campus?"
-    ]
+    ],
+    "oos_abstained": true,
+    "kw_ok": true,
+    "cite_hit": true,
+    "status": "not_found",
+    "cited_pages": [],
+    "model_used": "gate-abstention",
+    "citation_check_passed": true,
+    "total_ms": 7.4,
+    "answer_preview": "This information is not available in the provided KLH academic regulations document (`KLH_Document.pdf`, printed pages 2–29). Try asking about attendance, grading, evaluations, credits, honors/minors, betterment/supplementary exams, malprac"
   }
 ]

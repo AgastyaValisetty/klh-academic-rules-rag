@@ -45,8 +45,8 @@ async def chat_completion(
     messages: list[dict[str, Any]],
     models: Optional[list[str]] = None,
     temperature: float = 0.05,
-    max_tokens: int = 1200,
-    timeout: float = 45.0,
+    max_tokens: int = 3600,
+    timeout: float = 65.0,
 ) -> tuple[str, str, list[str]]:
     """Call OpenRouter with automatic failover across free-tier models.
 
@@ -151,8 +151,8 @@ async def stream_chat_completion(
     messages: list[dict[str, Any]],
     models: Optional[list[str]] = None,
     temperature: float = 0.05,
-    max_tokens: int = 1200,
-    timeout: float = 60.0,
+    max_tokens: int = 3600,
+    timeout: float = 75.0,
 ) -> AsyncIterator[tuple[str, str, str, list[str]]]:
     """Stream tokens from OpenRouter with failover before first token arrives.
 

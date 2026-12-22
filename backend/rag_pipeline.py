@@ -25,7 +25,8 @@ STRICT RULES — FOLLOW WITHOUT EXCEPTION:
    `[Section Name · p.X]` (e.g., `[Attendance Policy · p.13]` or `[Grading Process · p.16]`).
    - ONLY use printed page numbers that appear in `<context>`!
    - NEVER fabricate a page number or cite a PDF page number instead of the Printed Page number.
-5. **COMPLETENESS & CLARITY:**
+5. **CROSS-PAGE CONTINUATIONS:** Passages in `<context>` are ordered by `(Printed Page, chunk_id)` in natural document reading order. When a passage at the end of page `p` ends mid-rule/clause (e.g., `Clause 3: ...`) and the immediately following passage on page `p+1` begins with its continuation (e.g., `Penalty: ...`), read them together as a single continuous rule and cite both pages.
+6. **COMPLETENESS & CLARITY:**
    - Include ALL exact numbers, percentages, conditions, exceptions, and consequences from the context (e.g., exact mark splits, credit limits, grade letters & points, condonation procedures, penalties).
    - Use crisp Markdown formatting: bullet points for multi-part conditions, short tables for comparisons (such as Minor vs Double Major or grade bands).
    - Be concise, accurate, and directly answer every sub-question asked.
@@ -33,8 +34,10 @@ STRICT RULES — FOLLOW WITHOUT EXCEPTION:
 
 
 def _format_context(chunks: list[RetrievedChunk]) -> str:
+    # Sort into natural document reading order so cross-page continuations (e.g., Clause 3 p.21 -> Penalty p.22) stay adjacent!
+    ordered = sorted(chunks, key=lambda c: (c.printed_page, c.chunk_id))
     blocks: list[str] = []
-    for i, c in enumerate(chunks, start=1):
+    for i, c in enumerate(ordered, start=1):
         sub = f" > {c.subsection}" if c.subsection else ""
         ctype = f" | type={c.content_type}" if c.content_type != "text" else ""
         header = f"[Passage {i} | chunk_id={c.chunk_id} | Section: {c.section}{sub} | Printed Page: {c.printed_page}{ctype}]"
@@ -108,6 +111,67 @@ def _detect_conversational_intent(question: str) -> str | None:
     return None
 
 
+def _suggest_follow_ups(citations: list[Citation], status: str) -> list[str]:
+    """Generate helpful follow-up question chips strictly from cited sections (zero hallucination)."""
+    if status == "not_found":
+        return [
+            "What is the minimum attendance required for semester-end exams?",
+            "Under absolute grading, what grade does 72% get?",
+            "What are the credit limits for a regular semester and summer term?",
+        ]
+    pages = {c.printed_page for c in citations}
+    secs = " ".join(c.section.lower() for c in citations)
+    suggestions: list[str] = []
+    if 12 in pages or "attendance" in secs:
+        suggestions += [
+            "Is there an attendance waiver for students with 9.0+ CGPA?",
+            "What happens if a student represents the university in sports?",
+        ]
+    if 16 in pages or "grading" in secs:
+        suggestions += [
+            "How is μ (mean) calculated in relative grading?",
+            "What percentage range earns an A+ or O grade in absolute grading?",
+        ]
+    if 13 in pages or 14 in pages or "evaluation" in secs:
+        suggestions += [
+            "What are the rules for remedial exams after Semester-In Exam I?",
+            "When is a student eligible for a make-up exam?",
+        ]
+    if 21 in pages or 22 in pages or "malpractice" in secs:
+        suggestions += [
+            "What are the penalties for repeated malpractice offenses?",
+            "What is the plagiarism penalty policy for first and second offenses?",
+        ]
+    if 5 in pages or "flexibilities" in secs:
+        suggestions += [
+            "What happens if an Honors student fails to maintain the required CGPA?",
+            "How many professional electives are needed for a Specialization?",
+        ]
+    if 10 in pages or 11 in pages or "branch transfer" in secs or "award of class" in secs:
+        suggestions += [
+            "What are the CGPA ranges for Pass, Second, and First Class?",
+            "Who is eligible for Gold and Silver medals?",
+        ]
+    if 17 in pages or 18 in pages or "betterment" in secs or "supplementary" in secs:
+        suggestions += [
+            "Which courses are excluded from betterment exams?",
+            "When are even-semester supplementary exams scheduled?",
+        ]
+    if 6 in pages or 7 in pages or "registration" in secs:
+        suggestions += [
+            "What is the add/drop/change window after classes start?",
+            "Is attendance condonation allowed in the summer term?",
+        ]
+    # Deduplicate and cap at 3 crisp suggestions
+    seen: set[str] = set()
+    out: list[str] = []
+    for s in suggestions:
+        if s not in seen:
+            seen.add(s)
+            out.append(s)
+    return out[:3]
+
+
 def _is_not_found_answer(text: str) -> bool:
     tl = text.lower()
     markers = [
@@ -132,23 +196,53 @@ def _verify_and_extract_citations(
     for c in chunks:
         valid_by_page.setdefault(c.printed_page, []).append(c)
 
-    # Match patterns like [Section · p.16], [p. 16], (Printed Page 16), [Section, p.16]
-    page_refs = [
-        int(m)
-        for m in re.findall(r"(?:p\.?\s*|page\s*)(\d{1,2})\b", answer, flags=re.IGNORECASE)
-        if 1 <= int(m) <= 40
-    ]
+    # Match full [Section · p.16] or [Section > Sub · p.16] citations first so we pick the exact chunk/table
+    full_refs = re.findall(r"\[([^\]\n]+?)(?:·|,)\s*p\.?\s*(\d{1,2})\]", answer, flags=re.IGNORECASE)
+    page_refs_with_hint: list[tuple[int, str]] = [(int(pg), hint.strip().lower()) for hint, pg in full_refs if 1 <= int(pg) <= 40]
+    seen_hint_pages = {pg for pg, _ in page_refs_with_hint}
+    # Require word boundary AND dot after 'p' (or full word 'page') so "Top 1%" never matches "p 1"!
+    for m in re.findall(r"\b(?:p\.\s*|page\s+)(\d{1,2})\b", answer, flags=re.IGNORECASE):
+        pg = int(m)
+        if 1 <= pg <= 40 and pg not in seen_hint_pages:
+            page_refs_with_hint.append((pg, ""))
 
     removed_pages: list[int] = []
     seen_pages: set[int] = set()
     citations: list[Citation] = []
 
-    for pg in page_refs:
+    for pg, hint in page_refs_with_hint:
         if pg in valid_by_page:
-            if pg in seen_pages:
+            candidates = valid_by_page[pg]
+            # Pick best chunk matching the hint (prioritizing OCR/native tables when referenced!)
+            best_chunk = candidates[0]
+            if hint:
+                scored = []
+                for ch in candidates:
+                    ch_key = f"{ch.section} {ch.subsection or ''}".lower()
+                    score = 0
+                    if "table" in hint and ch.content_type in ("table_image", "table_native"):
+                        score += 5
+                    if "absolute" in hint and "absolute" in ch_key:
+                        score += 6
+                    if "relative" in hint and "relative" in ch_key:
+                        score += 6
+                    if "minor" in hint or "double major" in hint:
+                        if ch.content_type == "table_image":
+                            score += 3
+                    for tok in re.findall(r"[a-z]+", hint):
+                        if len(tok) >= 4 and tok in ch_key:
+                            score += 1
+                    scored.append((score, ch))
+                scored.sort(key=lambda x: x[0], reverse=True)
+                if scored[0][0] > 0:
+                    best_chunk = scored[0][1]
+            # Avoid duplicate identical chunk_id, but allow both text + table chunks from same page if specifically cited!
+            key_pg_type = (pg, best_chunk.chunk_id)
+            if any(c.printed_page == pg and c.chunk_id == best_chunk.chunk_id for c in citations):
+                continue
+            if pg in seen_pages and best_chunk.content_type not in ("table_image", "table_native"):
                 continue
             seen_pages.add(pg)
-            best_chunk = valid_by_page[pg][0]
             excerpt = best_chunk.text.strip().replace("\n", " ")
             if len(excerpt) > 260:
                 excerpt = excerpt[:257].rstrip() + "..."
@@ -218,7 +312,17 @@ class RAGPipeline:
                 if include_debug
                 else None
             )
-            return ChatResponse(answer=convo_reply, status="answered", citations=[], debug=debug)
+            return ChatResponse(
+                answer=convo_reply,
+                status="answered",
+                citations=[],
+                follow_ups=[
+                    "What is the minimum attendance needed for course promotion and to write the semester-end exam?",
+                    "Under absolute grading, what letter grade and grade point does 72% get? When can relative grading be used?",
+                    "What is the difference between a Minor degree and a Double Major in additional credits required?",
+                ],
+                debug=debug,
+            )
 
         chunks, subqueries, top_score, gate_passed, gate_reason = self.retriever.retrieve(
             question=question,
@@ -250,14 +354,20 @@ class RAGPipeline:
                 if include_debug
                 else None
             )
-            return ChatResponse(answer=abstention, status="not_found", citations=[], debug=debug)
+            return ChatResponse(
+                answer=abstention,
+                status="not_found",
+                citations=[],
+                follow_ups=_suggest_follow_ups([], "not_found"),
+                debug=debug,
+            )
 
         t_gen0 = time.perf_counter()
         messages = _build_messages(question, chunks, history)
         answer_text, model_used, fallbacks = await chat_completion(
             messages=messages,
             temperature=0.05,
-            max_tokens=1300,
+            max_tokens=3600,
         )
         t_gen = (time.perf_counter() - t_gen0) * 1000.0
 
@@ -285,6 +395,7 @@ class RAGPipeline:
         if status == "not_found":
             citations = []
 
+        follow_ups = _suggest_follow_ups(citations, status)
         total_ms = (time.perf_counter() - t0) * 1000.0
         debug = (
             DebugInfo(
@@ -304,7 +415,7 @@ class RAGPipeline:
             if include_debug
             else None
         )
-        return ChatResponse(answer=answer_text, status=status, citations=citations, debug=debug)
+        return ChatResponse(answer=answer_text, status=status, citations=citations, follow_ups=follow_ups, debug=debug)
 
     async def stream_answer(
         self,
@@ -334,6 +445,11 @@ class RAGPipeline:
                     answer=convo_reply,
                     status="answered",
                     citations=[],
+                    follow_ups=[
+                        "What is the minimum attendance needed for course promotion and to write the semester-end exam?",
+                        "Under absolute grading, what letter grade and grade point does 72% get? When can relative grading be used?",
+                        "What is the difference between a Minor degree and a Double Major in additional credits required?",
+                    ],
                     debug=DebugInfo(
                         subqueries=[],
                         retrieved_chunks=[],
@@ -364,6 +480,7 @@ class RAGPipeline:
                     answer=abstention,
                     status="not_found",
                     citations=[],
+                    follow_ups=_suggest_follow_ups([], "not_found"),
                     debug=DebugInfo(
                         subqueries=subqueries,
                         retrieved_chunks=chunks[:3],
@@ -398,7 +515,7 @@ class RAGPipeline:
         async for evt, delta, model, fb in stream_chat_completion(
             messages=messages,
             temperature=0.05,
-            max_tokens=1300,
+            max_tokens=3600,
         ):
             model_used = model
             fallbacks = fb
@@ -412,6 +529,7 @@ class RAGPipeline:
         if status == "not_found":
             citations = []
 
+        follow_ups = _suggest_follow_ups(citations, status)
         total_ms = (time.perf_counter() - t0) * 1000.0
         yield _sse(
             "done",
@@ -419,6 +537,7 @@ class RAGPipeline:
                 answer=full_answer,
                 status=status,
                 citations=citations,
+                follow_ups=follow_ups,
                 debug=DebugInfo(
                     subqueries=subqueries,
                     retrieved_chunks=chunks,

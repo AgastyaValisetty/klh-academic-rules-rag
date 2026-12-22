@@ -3,21 +3,21 @@
     "id": "Q1",
     "category": "handout",
     "question": "What is the minimum attendance needed for course promotion and to write the semester-end exam?",
-    "expected_pages": [13],
+    "expected_pages": [12, 13],
     "must_contain": ["85", "attendance"]
   },
   {
     "id": "Q2",
     "category": "handout",
     "question": "I have 78% attendance because of a medical emergency. Can I write the semester-end exam, what must I do, and will I get attendance marks?",
-    "expected_pages": [13],
-    "must_contain": ["condonation", "medical"]
+    "expected_pages": [12],
+    "must_contain": ["condonation", "medical", "zero"]
   },
   {
     "id": "Q3",
     "category": "handout",
     "question": "In the College of Engineering, how are marks split between Semester-In and Semester-End evaluation, and what is needed to pass?",
-    "expected_pages": [14, 15],
+    "expected_pages": [13, 14],
     "must_contain": ["60", "40"]
   },
   {
@@ -31,22 +31,22 @@
     "id": "Q5",
     "category": "handout",
     "question": "What are the conditions for First Class with Distinction, and does taking a supplementary exam affect it?",
-    "expected_pages": [17, 18],
-    "must_contain": ["distinction", "supplementary"]
+    "expected_pages": [11, 18],
+    "must_contain": ["7.75", "supplementary"]
   },
   {
     "id": "Q6",
     "category": "handout",
     "question": "Who is eligible for a betterment exam, and how does it affect an Honors degree?",
-    "expected_pages": [18, 19],
-    "must_contain": ["betterment", "honors"]
+    "expected_pages": [17],
+    "must_contain": ["6.75", "honors"]
   },
   {
     "id": "Q7",
     "category": "handout",
     "question": "What is the maximum number of credits I can register for in a regular semester and in the summer term?",
     "expected_pages": [6, 7],
-    "must_contain": ["credit"]
+    "must_contain": ["30", "12"]
   },
   {
     "id": "Q8",
@@ -60,14 +60,14 @@
     "category": "handout",
     "question": "What are the penalties for copying from unauthorised material and for impersonation in an examination?",
     "expected_pages": [21, 22],
-    "must_contain": ["impersonation"]
+    "must_contain": ["1000", "impersonation"]
   },
   {
     "id": "Q10",
     "category": "handout",
     "question": "Can I change my branch? Who is eligible, and from which semester does the change take effect?",
     "expected_pages": [10, 11],
-    "must_contain": ["branch", "cgpa"]
+    "must_contain": ["third", "cgpa"]
   },
   {
     "id": "U1",

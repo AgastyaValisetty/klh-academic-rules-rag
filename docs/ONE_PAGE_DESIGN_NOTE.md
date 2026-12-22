@@ -5,44 +5,39 @@
 
 ---
 
-## 1. Document Audit & Multimodal Table Extraction
+## 1. Document Audit & Multimodal Table Recovery
 
-During document inspection, we identified **two critical pitfalls** that break naive RAG pipelines:
+Auditing `KLH_Document.pdf` revealed **three critical failure modes** that break naive RAG pipelines:
 
-1. **Embedded Raster-Image Tables (Printed pp. 5 & 16):** On printed p. 16 (`PDF p. 15`, *Grading Process*), both the **Absolute Grading** table and **Relative Grading** table (including `μ` and `σ` definitions) are raster images—not selectable PDF text. Printed p. 5 (`PDF p. 4`) similarly embeds the **Major Flexibility × Program Add-ons Degree Matrix** as an image. We built a Vision-LLM OCR stage (using OpenRouter free-tier vision models with cached, pixel-verified Markdown output in `data/extracted/vision_tables.json`) so every grading row and degree combination is indexed accurately.
-2. **Printed Page Offset (`printed_page = pdf_page + 1`):** `PDF p. 1` is printed as page 2 and `PDF p. 28` as page 29. Every chunk stores both `printed_page` (for human-verified citations) and `pdf_page` (for rendering exact page preview PNGs), preventing off-by-one citation errors.
-
-Native tables (printed pp. 2, 3, 13) are extracted via `PyMuPDF find_tables()` and serialized to clean Markdown. Repeating running headers/footers are stripped to eliminate lexical noise.
-
----
-
-## 2. Structure-Aware Chunking Strategy
-
-Rather than fixed-size blind slicing, `backend/ingest.py` builds **115 structure-aware chunks** (`93 text`, `3 table_native`, `3 table_image`, `16 faq`):
-
-- **Atomic Tables:** Native and image-extracted tables are never split mid-row. Printed p. 16 is split cleanly into two self-contained chunks: *(i) Absolute Grading Table* and *(ii) Relative Grading Table*.
-- **Atomic FAQ Pairs:** Printed pp. 28–29 are parsed into intact `Q: ... A: ...` pairs.
-- **Overlapping Prose Chunks:** Paragraph- and sentence-boundary chunks (`~1,450 chars` max, `240-char` overlap) track stateful section/subsection headings across page breaks.
-- **Contextual Metadata Enrichment:** At index time, every chunk is prefixed with `[Section | Subsection | Printed Page | Type]` so short tables and cross-page continuations retain full semantic identity.
+1. **Hidden Raster-Image Tables (Printed pp. 5 & 16):** Both the **Absolute Grading** and **Relative Grading** tables on printed p.16 (`PDF p.15`, including `μ`/`σ` definitions) and the **Major Flexibility × Program Add-ons Degree Matrix** on printed p.5 (`PDF p.4`) are embedded raster images rather than selectable text. We recover them into verified Markdown tables cached in `data/extracted/vision_tables.json` (`content_type: "table_image"`).
+2. **Printed Page Offset (`printed_page = pdf_page + 1`):** `PDF p.1` is printed as **p.2** and `PDF p.28` as **p.29**. Every chunk stores both `printed_page` (primary citation) and `pdf_page` (image rendering), eliminating off-by-one citation errors.
+3. **Cross-Page Split Rules:** On printed **p.21 → p.22**, *Clause 3: Copying from unauthorized material* ends at the bottom of p.21 while its `Penalty: ... fine of Rs. 1000.` begins at the top of p.22. Neighbor expansion + reading-order sorting keep split clauses intact.
 
 ---
 
-## 3. Hybrid Retrieval & Two-Layer Out-of-Scope Gating
+## 2. Typography-Driven Chunking Strategy
 
-Regulatory questions mix **exact numbers/acronyms** (`78%`, `72%`, `25`, `CBCS`, `FCD`) with **semantic paraphrases** and **multi-part questions**:
+Using PyMuPDF font-span inspection, every official heading is color-coded in the PDF itself (`#00008b` chapters, `#ff4500` sections). `backend/ingest.py` splits strictly on these real headings to produce **118 accurately labeled chunks** (`96 text`, `3 table_native`, `3 table_image`, `16 faq`):
 
-1. **Deterministic Sub-Query Decomposition:** Splits compound questions (e.g., *"Can I write the exam, what must I do, and will I get attendance marks?"*) into focused sub-queries plus conservative domain-synonym expansion (zero extra LLM latency/cost).
-2. **3-Channel Hybrid Retrieval + RRF:** Scores every sub-query across **BM25Okapi** (exact terms/numbers), **Word TF-IDF (1,2)-gram** cosine similarity (key phrases), and **Char-WB TF-IDF (3,5)-gram** cosine similarity (fuzzy/hyphenation/acronym robustness). Results are fused via **Reciprocal Rank Fusion** (`score = Σ w / (60 + rank)`) with a multi-subquery synergy bonus and deduplication.
-3. **Two-Layer Out-of-Scope Gate:**
-   - *Layer 1 (Mathematical Gate):* Rejects off-topic queries (hostel fees, bus routes, Vice Chancellor, placements, dress code) in `<5ms` when query-term coverage is zero or char/word alignment falls below tuned thresholds (`max_char < 0.20 & max_word < 0.28`).
-   - *Layer 2 (Prompt Gate):* Closed-book LLM prompt enforces explicit refusal when retrieved passages lack the required fact.
-
-**Evaluation Results (`eval/report.md`):** **10/10 (100%)** handout test queries Hit@K · **3/3 (100%)** unseen queries Hit@K · **5/5 (100%)** out-of-scope traps blocked at Layer 1.
+- **Atomic Tables & FAQs:** Native tables (pp. 2, 3, 13) and OCR tables (pp. 5, 16) are never split mid-row; FAQ pairs (pp. 28–29) remain intact `Q:/A:` units.
+- **Clean Whole-Unit Overlap:** Prose chunks (`≤1,450 chars`) overlap along whole bullets/clauses rather than cutting mid-word.
+- **Contextual Metadata Prefix:** At index time, each chunk includes `[Section | Subsection | Printed Page | Type]`.
 
 ---
 
-## 4. Grounding Prompt, Citation Verification & Live Resilience
+## 3. Hybrid Retrieval, Intent Routing & Two-Layer Abstention
 
-- **Strict Closed-Book Prompt:** Instructs the LLM to answer *exclusively* from `<context>`, include all exact numbers/conditions/exceptions, emit `"This information is not available in the provided KLH academic regulations document (KLH_Document.pdf)."` when unsupported, and attach inline `[Section Name · p.X]` citations using **Printed Page** numbers only.
-- **Server-Side Citation Guardrail:** Post-generation regex validates every cited page number exists in the retrieved chunk set and links each verified citation pill directly to the rendered `page_{printed_page}.png` preview in the Evidence Drawer.
-- **Free-Tier LLM Failover:** `openrouter_client.py` streams responses via SSE across an ordered fallback chain (`nvidia/nemotron-3-ultra-550b-a55b:free` → `z-ai/glm-5.3:free` → `google/gemma-4-31b-it:free` → `nvidia/nemotron-3.5-lightning:free`), gracefully handling HTTP `429`/`503` rate limits so the live demo stays responsive at \$0 cost.
+1. **Conversational Intent Router:** Handles greetings, help queries, thanks, and goodbyes naturally without triggering false refusal badges.
+2. **Deterministic Query Normalization & Decomposition:** Normalizes student shorthand/typos (`attendnce`, `min`, `reqd`, `sem`), decomposes compound questions into sub-queries, and applies conservative domain synonym expansion (e.g., `chits` → `malpractice`, `someone else write` → `impersonation`).
+3. **3-Channel Hybrid Retrieval + RRF:** Scores each sub-query across **BM25Okapi** (exact numbers/clauses), **Word TF-IDF (1,2)-gram** (key phrases), and **Char-WB TF-IDF (3,5)-gram** (fuzzy/acronym robustness), fused via **Reciprocal Rank Fusion** (`k=60`) with cross-page continuation neighbor expansion.
+4. **Two-Layer Out-of-Scope Gate:** *Layer 1* rejects unsupported queries (hostel fees, bus timings, placements, dress code) in `<20ms` using tuned lexical/char/coverage thresholds. *Layer 2* closed-book prompting catches subtle gaps where a term appears without the requested fact (e.g., *"Who is the current Vice Chancellor?"*).
+
+---
+
+## 4. Grounding Prompt, Citation Verification & Benchmark
+
+- **Reading-Order Context & Closed-Book Prompt:** Context chunks are sorted by `(printed_page, chunk_id)` so cross-page continuations remain adjacent. Answers must come strictly from `<context>` with inline `[Section Name · p.X]` citations.
+- **Server-Side Verification & Interactive UI:** Regex (with strict `\b(?:p\.\s*|page\s+)` boundaries) verifies every cited page belongs to the retrieved chunks and powers inline clickable pills opening the exact PDF page PNG and all sibling chunks (including OCR tables).
+- **Resilient Free-Tier Routing:** 6-model OpenRouter `:free` fallback chain with `max_tokens=3600` (preventing reasoning-token exhaustion on complex multi-clause queries) and SSE streaming.
+
+**Verified Full End-to-End Evaluation (`eval/report.md`):** **100.0% (13/13)** Retrieval Hit@K · **100.0% (13/13)** Citation Accuracy · **100.0% (13/13)** Key Fact Coverage · **100.0% (5/5)** Out-of-Scope Abstention · **100.0% (16/16)** Adversarial Stress Test.
