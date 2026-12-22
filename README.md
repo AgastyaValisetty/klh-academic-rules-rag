@@ -36,7 +36,21 @@ A production-grade **Retrieval-Augmented Generation (RAG)** web portal built for
 
 ## Quick Setup
 
-### Option A: One-Command Docker Compose (Recommended)
+### Option A: One-Click Startup Script (Fastest — Recommended)
+- **Windows (double-click or terminal):**
+  ```powershell
+  .\start.bat
+  # or
+  .\start.ps1
+  ```
+- **macOS / Linux / Git Bash / WSL:**
+  ```bash
+  chmod +x start.sh
+  ./start.sh
+  ```
+The script checks `.env`, creates `.venv`, installs all Python & npm dependencies, builds the hybrid index + 28 page PNGs if missing, waits for `/api/health`, starts both servers, and opens `http://127.0.0.1:5173` automatically.
+
+### Option B: One-Command Docker Compose
 ```bash
 cp .env.example .env
 # Edit .env and paste your OpenRouter API key (free-tier models supported)
@@ -48,7 +62,7 @@ Docker automatically installs all Python & Node dependencies, rebuilds the hybri
 
 Run in the background with `docker compose up --build -d`, and stop with `docker compose down`.
 
-### Option B: Manual Local Setup
+### Option C: Manual Local Setup
 
 #### 1. Environment Configuration
 ```bash
