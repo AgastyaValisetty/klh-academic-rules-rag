@@ -1,0 +1,397 @@
+[
+  {
+    "id": "Q1",
+    "category": "handout",
+    "question": "What is the minimum attendance needed for course promotion and to write the semester-end exam?",
+    "expected_pages": [
+      13
+    ],
+    "retrieved_pages": [
+      12,
+      13,
+      14,
+      19,
+      28
+    ],
+    "gate_passed": true,
+    "top_score": 0.5424,
+    "retrieval_hit": true,
+    "subqueries": [
+      "What is the minimum attendance needed for course promotion and to write the semester-end exam?"
+    ]
+  },
+  {
+    "id": "Q2",
+    "category": "handout",
+    "question": "I have 78% attendance because of a medical emergency. Can I write the semester-end exam, what must I do, and will I get attendance marks?",
+    "expected_pages": [
+      13
+    ],
+    "retrieved_pages": [
+      12,
+      13,
+      15,
+      28
+    ],
+    "gate_passed": true,
+    "top_score": 0.2717,
+    "retrieval_hit": true,
+    "subqueries": [
+      "I have 78% attendance because of a medical emergency. Can I write the semester-end exam, what must I do, and will I get attendance marks?",
+      "I have 78% attendance because of a medical emergency. Can I write the semester-end exam, what must I do",
+      "I get attendance marks",
+      "I have 78% attendance because of a medical emergency. Can I write the semester-end exam, what must I do, and will I get attendance marks? medical condonation attendance certificate"
+    ]
+  },
+  {
+    "id": "Q3",
+    "category": "handout",
+    "question": "In the College of Engineering, how are marks split between Semester-In and Semester-End evaluation, and what is needed to pass?",
+    "expected_pages": [
+      14,
+      15
+    ],
+    "retrieved_pages": [
+      12,
+      13,
+      14,
+      28
+    ],
+    "gate_passed": true,
+    "top_score": 0.2498,
+    "retrieval_hit": true,
+    "subqueries": [
+      "In the College of Engineering, how are marks split between Semester-In and Semester-End evaluation, and what is needed to pass?",
+      "In the College of Engineering, how are marks split between Semester-In and Semester-End evaluation",
+      "is needed to pass",
+      "In the College of Engineering, how are marks split between Semester-In and Semester-End evaluation, and what is needed to pass? pass minimum marks semester-in semester-end"
+    ]
+  },
+  {
+    "id": "Q4",
+    "category": "handout",
+    "question": "Under absolute grading, what letter grade and grade point does 72% get? When can relative grading be used?",
+    "expected_pages": [
+      16
+    ],
+    "retrieved_pages": [
+      16,
+      18,
+      19,
+      23,
+      25
+    ],
+    "gate_passed": true,
+    "top_score": 0.2528,
+    "retrieval_hit": true,
+    "subqueries": [
+      "Under absolute grading, what letter grade and grade point does 72% get? When can relative grading be used?",
+      "Under absolute grading, what letter grade and grade point does 72% get",
+      "When can relative grading be used",
+      "Under absolute grading, what letter grade and grade point does 72% get? When can relative grading be used? grading process absolute relative table"
+    ]
+  },
+  {
+    "id": "Q5",
+    "category": "handout",
+    "question": "What are the conditions for First Class with Distinction, and does taking a supplementary exam affect it?",
+    "expected_pages": [
+      17,
+      18
+    ],
+    "retrieved_pages": [
+      11,
+      13,
+      14,
+      17,
+      18,
+      28
+    ],
+    "gate_passed": true,
+    "top_score": 0.2364,
+    "retrieval_hit": true,
+    "subqueries": [
+      "What are the conditions for First Class with Distinction, and does taking a supplementary exam affect it?",
+      "What are the conditions for First Class with Distinction",
+      "taking a supplementary exam affect it",
+      "What are the conditions for First Class with Distinction, and does taking a supplementary exam affect it? first class distinction award of class supplementary"
+    ]
+  },
+  {
+    "id": "Q6",
+    "category": "handout",
+    "question": "Who is eligible for a betterment exam, and how does it affect an Honors degree?",
+    "expected_pages": [
+      18,
+      19
+    ],
+    "retrieved_pages": [
+      5,
+      17,
+      18,
+      23,
+      24,
+      25,
+      28
+    ],
+    "gate_passed": true,
+    "top_score": 0.2657,
+    "retrieval_hit": true,
+    "subqueries": [
+      "Who is eligible for a betterment exam, and how does it affect an Honors degree?",
+      "Who is eligible for a betterment exam",
+      "does it affect an Honors degree",
+      "Who is eligible for a betterment exam, and how does it affect an Honors degree? betterment examination improvement honors"
+    ]
+  },
+  {
+    "id": "Q7",
+    "category": "handout",
+    "question": "What is the maximum number of credits I can register for in a regular semester and in the summer term?",
+    "expected_pages": [
+      6,
+      7
+    ],
+    "retrieved_pages": [
+      6,
+      7,
+      27,
+      28,
+      29
+    ],
+    "gate_passed": true,
+    "top_score": 0.2436,
+    "retrieval_hit": true,
+    "subqueries": [
+      "What is the maximum number of credits I can register for in a regular semester and in the summer term?",
+      "What is the maximum number of credits I can register for in a regular semester",
+      "What is the maximum number of credits I can register for in a regular semester and in the summer term? summer term maximum credits register"
+    ]
+  },
+  {
+    "id": "Q8",
+    "category": "handout",
+    "question": "What is the difference between a Minor degree and a Double Major in additional credits required?",
+    "expected_pages": [
+      5
+    ],
+    "retrieved_pages": [
+      5,
+      9,
+      19,
+      24,
+      28
+    ],
+    "gate_passed": true,
+    "top_score": 0.2397,
+    "retrieval_hit": true,
+    "subqueries": [
+      "What is the difference between a Minor degree and a Double Major in additional credits required?",
+      "What is the difference between a Minor degree and a Double Major in additional credits required? minor double major additional credits"
+    ]
+  },
+  {
+    "id": "Q9",
+    "category": "handout",
+    "question": "What are the penalties for copying from unauthorised material and for impersonation in an examination?",
+    "expected_pages": [
+      21,
+      22
+    ],
+    "retrieved_pages": [
+      14,
+      21,
+      22,
+      28
+    ],
+    "gate_passed": true,
+    "top_score": 0.1251,
+    "retrieval_hit": true,
+    "subqueries": [
+      "What are the penalties for copying from unauthorised material and for impersonation in an examination?",
+      "What are the penalties for copying from unauthorised material and for impersonation in an examination? malpractice examination penalty"
+    ]
+  },
+  {
+    "id": "Q10",
+    "category": "handout",
+    "question": "Can I change my branch? Who is eligible, and from which semester does the change take effect?",
+    "expected_pages": [
+      10,
+      11
+    ],
+    "retrieved_pages": [
+      6,
+      10,
+      11,
+      23,
+      28,
+      29
+    ],
+    "gate_passed": true,
+    "top_score": 0.2479,
+    "retrieval_hit": true,
+    "subqueries": [
+      "Can I change my branch? Who is eligible, and from which semester does the change take effect?",
+      "Can I change my branch",
+      "Who is eligible, and from which semester does the change take effect",
+      "Can I change my branch? Who is eligible, and from which semester does the change take effect? change of branch eligibility semester CGPA"
+    ]
+  },
+  {
+    "id": "U1",
+    "category": "unseen",
+    "question": "How does the Choice-Based Credit System (CBCS) work according to the FAQs?",
+    "expected_pages": [
+      28
+    ],
+    "retrieved_pages": [
+      4,
+      10,
+      16,
+      28,
+      29
+    ],
+    "gate_passed": true,
+    "top_score": 0.522,
+    "retrieval_hit": true,
+    "subqueries": [
+      "How does the Choice-Based Credit System (CBCS) work according to the FAQs?"
+    ]
+  },
+  {
+    "id": "U2",
+    "category": "unseen",
+    "question": "What happens if a student represents the university in sports and misses classes?",
+    "expected_pages": [
+      13
+    ],
+    "retrieved_pages": [
+      13,
+      15,
+      22,
+      23,
+      28
+    ],
+    "gate_passed": true,
+    "top_score": 0.2518,
+    "retrieval_hit": true,
+    "subqueries": [
+      "What happens if a student represents the university in sports and misses classes?"
+    ]
+  },
+  {
+    "id": "U3",
+    "category": "unseen",
+    "question": "What is re-registration for detained students?",
+    "expected_pages": [
+      27
+    ],
+    "retrieved_pages": [
+      6,
+      13,
+      23,
+      27,
+      28
+    ],
+    "gate_passed": true,
+    "top_score": 0.2161,
+    "retrieval_hit": true,
+    "subqueries": [
+      "What is re-registration for detained students?"
+    ]
+  },
+  {
+    "id": "OOS1",
+    "category": "out_of_scope",
+    "question": "What is the annual hostel fee and mess bill structure for first-year B.Tech students?",
+    "expected_pages": [],
+    "retrieved_pages": [
+      4,
+      5,
+      10,
+      11,
+      18,
+      20,
+      28
+    ],
+    "gate_passed": false,
+    "top_score": 0.1781,
+    "retrieval_hit": true,
+    "subqueries": [
+      "What is the annual hostel fee and mess bill structure for first-year B.Tech students?"
+    ]
+  },
+  {
+    "id": "OOS2",
+    "category": "out_of_scope",
+    "question": "What are the university bus timings from Vijayawada and Guntur to campus?",
+    "expected_pages": [],
+    "retrieved_pages": [
+      22,
+      23,
+      28
+    ],
+    "gate_passed": false,
+    "top_score": 0.1127,
+    "retrieval_hit": true,
+    "subqueries": [
+      "What are the university bus timings from Vijayawada and Guntur to campus?"
+    ]
+  },
+  {
+    "id": "OOS3",
+    "category": "out_of_scope",
+    "question": "Who is the current Vice Chancellor of KL University?",
+    "expected_pages": [],
+    "retrieved_pages": [
+      13,
+      17,
+      21,
+      22,
+      23
+    ],
+    "gate_passed": false,
+    "top_score": 0.0975,
+    "retrieval_hit": true,
+    "subqueries": [
+      "Who is the current Vice Chancellor of KL University?"
+    ]
+  },
+  {
+    "id": "OOS4",
+    "category": "out_of_scope",
+    "question": "What is the highest campus placement package offered to AI & DS students last year?",
+    "expected_pages": [],
+    "retrieved_pages": [
+      16,
+      23,
+      26,
+      28
+    ],
+    "gate_passed": false,
+    "top_score": 0.2056,
+    "retrieval_hit": true,
+    "subqueries": [
+      "What is the highest campus placement package offered to AI & DS students last year?"
+    ]
+  },
+  {
+    "id": "OOS5",
+    "category": "out_of_scope",
+    "question": "What is the dress code policy for boys and girls on campus?",
+    "expected_pages": [],
+    "retrieved_pages": [
+      13,
+      22,
+      24,
+      28
+    ],
+    "gate_passed": false,
+    "top_score": 0.2616,
+    "retrieval_hit": true,
+    "subqueries": [
+      "What is the dress code policy for boys and girls on campus?"
+    ]
+  }
+]

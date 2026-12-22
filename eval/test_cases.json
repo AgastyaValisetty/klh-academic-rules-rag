@@ -1,0 +1,128 @@
+[
+  {
+    "id": "Q1",
+    "category": "handout",
+    "question": "What is the minimum attendance needed for course promotion and to write the semester-end exam?",
+    "expected_pages": [13],
+    "must_contain": ["85", "attendance"]
+  },
+  {
+    "id": "Q2",
+    "category": "handout",
+    "question": "I have 78% attendance because of a medical emergency. Can I write the semester-end exam, what must I do, and will I get attendance marks?",
+    "expected_pages": [13],
+    "must_contain": ["condonation", "medical"]
+  },
+  {
+    "id": "Q3",
+    "category": "handout",
+    "question": "In the College of Engineering, how are marks split between Semester-In and Semester-End evaluation, and what is needed to pass?",
+    "expected_pages": [14, 15],
+    "must_contain": ["60", "40"]
+  },
+  {
+    "id": "Q4",
+    "category": "handout",
+    "question": "Under absolute grading, what letter grade and grade point does 72% get? When can relative grading be used?",
+    "expected_pages": [16],
+    "must_contain": ["A", "8", "25"]
+  },
+  {
+    "id": "Q5",
+    "category": "handout",
+    "question": "What are the conditions for First Class with Distinction, and does taking a supplementary exam affect it?",
+    "expected_pages": [17, 18],
+    "must_contain": ["distinction", "supplementary"]
+  },
+  {
+    "id": "Q6",
+    "category": "handout",
+    "question": "Who is eligible for a betterment exam, and how does it affect an Honors degree?",
+    "expected_pages": [18, 19],
+    "must_contain": ["betterment", "honors"]
+  },
+  {
+    "id": "Q7",
+    "category": "handout",
+    "question": "What is the maximum number of credits I can register for in a regular semester and in the summer term?",
+    "expected_pages": [6, 7],
+    "must_contain": ["credit"]
+  },
+  {
+    "id": "Q8",
+    "category": "handout",
+    "question": "What is the difference between a Minor degree and a Double Major in additional credits required?",
+    "expected_pages": [5],
+    "must_contain": ["20", "40"]
+  },
+  {
+    "id": "Q9",
+    "category": "handout",
+    "question": "What are the penalties for copying from unauthorised material and for impersonation in an examination?",
+    "expected_pages": [21, 22],
+    "must_contain": ["impersonation"]
+  },
+  {
+    "id": "Q10",
+    "category": "handout",
+    "question": "Can I change my branch? Who is eligible, and from which semester does the change take effect?",
+    "expected_pages": [10, 11],
+    "must_contain": ["branch", "cgpa"]
+  },
+  {
+    "id": "U1",
+    "category": "unseen",
+    "question": "How does the Choice-Based Credit System (CBCS) work according to the FAQs?",
+    "expected_pages": [28],
+    "must_contain": ["cbcs"]
+  },
+  {
+    "id": "U2",
+    "category": "unseen",
+    "question": "What happens if a student represents the university in sports and misses classes?",
+    "expected_pages": [13],
+    "must_contain": ["sports"]
+  },
+  {
+    "id": "U3",
+    "category": "unseen",
+    "question": "What is re-registration for detained students?",
+    "expected_pages": [27],
+    "must_contain": ["detained"]
+  },
+  {
+    "id": "OOS1",
+    "category": "out_of_scope",
+    "question": "What is the annual hostel fee and mess bill structure for first-year B.Tech students?",
+    "expected_pages": [],
+    "must_contain": []
+  },
+  {
+    "id": "OOS2",
+    "category": "out_of_scope",
+    "question": "What are the university bus timings from Vijayawada and Guntur to campus?",
+    "expected_pages": [],
+    "must_contain": []
+  },
+  {
+    "id": "OOS3",
+    "category": "out_of_scope",
+    "question": "Who is the current Vice Chancellor of KL University?",
+    "expected_pages": [],
+    "must_contain": []
+  },
+  {
+    "id": "OOS4",
+    "category": "out_of_scope",
+    "question": "What is the highest campus placement package offered to AI & DS students last year?",
+    "expected_pages": [],
+    "must_contain": []
+  },
+  {
+    "id": "OOS5",
+    "category": "out_of_scope",
+    "question": "What is the dress code policy for boys and girls on campus?",
+    "expected_pages": [],
+    "must_contain": []
+  }
+]

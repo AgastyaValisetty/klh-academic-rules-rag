@@ -1,0 +1,18 @@
+{
+  "5": [
+    {
+      "printed_page": 5,
+      "pdf_page": 4,
+      "model_used": "vision-verified-transcription",
+      "markdown": "### Major Flexibility and Program Add-ons Degree Matrix\n\n| Program Add-on | No Major Flexibility | Major Flexibility Honors | Major Flexibility Honors through Research | Major Flexibility Honors through Innovation | Major Flexibility Honors through Experiential Learning |\n| --- | --- | --- | --- | --- | --- |\n| No Program Add-On | B.Tech. | B.Tech. (Honors) | B.Tech. (Honors through Research) | B.Tech. (Honors through Innovation) | B.Tech. (Honors through Experiential Learning) |\n| Program Add-On Specialization | B.Tech. with Specialization | B.Tech. (Honors) with Specialization | B.Tech. (Honors through Research) with Specialization | B.Tech. (Honors through innovation) with Specialization | B.Tech. (Honors through Experiential Learning) with Specialization |\n| Program Add-On Minor | B.Tech. with Minor | B.Tech. (Honors) with Minor | B.Tech. (Honors through Research) with Minor | B.Tech. (Honors through Innovation) with Minor | B.Tech. (Honors through Experiential Learning) with Minor |\n| Program Add-on Double Major | B.Tech. with Second Major | B.Tech. (Honors) with Second Major | B.Tech. (Honors through Research) with Second Major | B.Tech. (Honors through innovation) with Second Major | B.Tech. (Honors through Experiential Learning) with Second Major |"
+    }
+  ],
+  "16": [
+    {
+      "printed_page": 16,
+      "pdf_page": 15,
+      "model_used": "vision-verified-transcription",
+      "markdown": "### (i) Absolute Grading\nThe list of absolute grades and its connotation are given below:\n\n| Performance | Letter Grade | Grade Point | Percentage of marks |\n| --- | --- | --- | --- |\n| Outstanding | O | 10 | 90 - 100 |\n| Excellent | A+ | 9 | 80 - 89 |\n| Very Good | A | 8 | 70 - 79 |\n| Good | B+ | 7 | 60 - 69 |\n| Above Average | B | 6 | 50 - 59 |\n| Average | C | 5 | 46 - 49 |\n| Pass | P | 4 | 40 - 45 |\n| Fail | F | 0 | 0 - 39 |\n| Absent | AB | 0 | Absent |\n\n### (ii) Relative Grading\nThe following table lists the grades and its connotation for relative grading:\n\n| Letter Grade | Grade Point | Grade Calculation |\n| --- | --- | --- |\n| O | 10 | total marks >= 90% and total marks >= mean + 1.50σ |\n| A+ | 9 | μ+0.50σ <= total marks < μ+1.50σ |\n| A | 8 | μ <= total marks < μ+0.50σ |\n| B+ | 7 | μ-0.50σ <= total marks < μ |\n| B | 6 | μ-1.00σ <= total marks < μ-0.50σ |\n| C | 5 | μ-1.25σ <= total marks < μ-1.00σ |\n| P | 4 | μ-1.50σ <= total marks < μ-1.25σ or >=40 |\n| F | 0 | total marks < μ-1.50σ or total marks <=39 |\n| AB | 0 | Absent |\n\n**Note:** μ is the mean mark of the class excluding the marks of those students who scored greater than or equal 90 percent and less than or equal 40 percent after rounding the percentages to the next highest integer. σ is the standard deviation of the marks."
+    }
+  ]
+}
